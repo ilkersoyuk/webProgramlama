@@ -1,3 +1,47 @@
+@* Klinik bilgileri sayfası (sadece Admin). *@
 @model ClinicInput
-@{ViewData["Title"]="Klinik & saatler";}
-<div class="page-head"><div><div class="eyebrow">YÖNETİM · TEK KLİNİK</div><h1>Klinik & çalışma saatleri</h1><p>Kliniğinizi, hizmetlerinizi ve haftalık takviminizi yönetin.</p></div><a href="/Portal/ClinicForm" class="btn btn-primary">✎ Bilgileri düzenle</a></div><div class="detail-grid"><section class="panel"><div class="panel-head"><h2>@Model.Name</h2><span style="font-size:25px;color:#657178">⌂</span></div><dl class="detail-list"><div class="wide-field"><dt>Adres</dt><dd>@Model.Address</dd></div><div><dt>Telefon</dt><dd>@Model.Phone</dd></div><div><dt>Klinik sayısı</dt><dd>1 · Merkez klinik</dd></div></dl></section><aside class="form-note"><span>◷</span><h3>Her hekim için doğru takvim.</h3><p>Randevu yalnızca klinik ve hekimin ortak çalışma aralığına sığıyorsa oluşturulur. Süre, hizmetten otomatik hesaplanır.</p><a href="/Portal/Hours" class="btn btn-primary">Çalışma saatlerini yönet ↗</a></aside></div><div class="stats" style="grid-template-columns:repeat(3,1fr)"><a class="stat" href="/Portal/Hours"><span class="stat-label">Haftalık planlama</span><strong style="font-size:21px">Çalışma saatleri ↗</strong><small>Klinik ve hekim müsaitliği</small></a><a class="stat" href="/Portal/Vets"><span class="stat-label">Ekibiniz</span><strong style="font-size:21px">Hekim yönetimi ↗</strong><small>Uzmanlık ve hizmet eşleştirmeleri</small></a><a class="stat" href="/Portal/Services"><span class="stat-label">Bakım seçenekleri</span><strong style="font-size:21px">Hizmetler ↗</strong><small>Süre, ücret ve açıklamalar</small></a></div>
+@{ ViewData["Title"] = "Klinik & saatler"; }
+
+<div class="page-head">
+    <div>
+        <div class="eyebrow">YÖNETİM · TEK KLİNİK</div>
+        <h1>Klinik & çalışma saatleri</h1>
+        <p>Kliniğinizi, hizmetlerinizi ve haftalık takviminizi yönetin.</p>
+    </div>
+    <a href="/Portal/ClinicForm" class="btn btn-primary">✎ Bilgileri düzenle</a>
+</div>
+
+<div class="detail-grid">
+    <section class="panel">
+        <div class="panel-head"><h2>@Model.Name</h2><span style="font-size:25px;color:#657178">⌂</span></div>
+        <dl class="detail-list">
+            <div class="wide-field"><dt>Adres</dt><dd>@Model.Address</dd></div>
+            <div><dt>Telefon</dt><dd>@Model.Phone</dd></div>
+            <div><dt>Klinik sayısı</dt><dd>1 · Merkez klinik</dd></div>
+        </dl>
+    </section>
+    <aside class="form-note">
+        <span>◷</span>
+        <h3>Her hekim için doğru takvim.</h3>
+        <p>Randevu yalnızca klinik ve hekimin ortak çalışma aralığına sığıyorsa oluşturulur. Süre, hizmetten otomatik hesaplanır.</p>
+        <a href="/Portal/Hours" class="btn btn-primary">Çalışma saatlerini yönet ↗</a>
+    </aside>
+</div>
+
+<div class="stats" style="grid-template-columns:repeat(3,1fr)">
+    <a class="stat" href="/Portal/Hours">
+        <span class="stat-label">Haftalık planlama</span>
+        <strong style="font-size:21px">Çalışma saatleri ↗</strong>
+        <small>Klinik ve hekim müsaitliği</small>
+    </a>
+    <a class="stat" href="/Portal/Vets">
+        <span class="stat-label">Ekibiniz</span>
+        <strong style="font-size:21px">Hekim yönetimi ↗</strong>
+        <small>Uzmanlık ve hizmet eşleştirmeleri</small>
+    </a>
+    <a class="stat" href="/Portal/Services">
+        <span class="stat-label">Bakım seçenekleri</span>
+        <strong style="font-size:21px">Hizmetler ↗</strong>
+        <small>Süre, ücret ve açıklamalar</small>
+    </a>
+</div>

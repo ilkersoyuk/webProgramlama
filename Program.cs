@@ -17,6 +17,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews(o=>o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes=true);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddAntiforgery(o => o.HeaderName = "X-CSRF-TOKEN");
+// SQLite dosyası App_Data klasöründe tutulur.
 var database = builder.Configuration["DatabasePath"]
     ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "patitakip.db");
 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(database))!);
@@ -61,6 +62,7 @@ builder.Services.ConfigureApplicationCookie(o =>
         return Task.CompletedTask;
     };
 });
+// Servis katmanı ve MCP sunucusu
 builder.Services.AddScoped<ClinicService>();
 builder
     .Services.AddMcpServer()
@@ -93,6 +95,7 @@ app.Use(
         }
     }
 );
+// Ara katmanlar: statik dosyalar, yönlendirme, kimlik doğrulama, yetki
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();

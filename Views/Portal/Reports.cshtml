@@ -1,5 +1,87 @@
-@{ViewData["Title"]="Klinik raporları";}
-<div class="page-head"><div><div class="eyebrow">YÖNETİM · REST API + LINQ</div><h1>Klinik raporları</h1><p>Hizmet bazında randevu sayıları ve tamamlanmış muayene cirosu.</p></div><span class="pill">Canlı veritabanı verisi</span></div><div class="panel" style="padding:23px"><form id="report-filter" class="row g-3 align-items-end"><div class="col-sm-4"><label class="form-label" for="from">Başlangıç tarihi</label><input type="date" class="form-control" id="from"/></div><div class="col-sm-4"><label class="form-label" for="to">Bitiş tarihi</label><input type="date" class="form-control" id="to"/></div><div class="col-sm-4"><button class="btn btn-primary" type="submit">Raporu getir ↻</button></div></form></div>
-<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><span class="stat-label">Toplam randevu</span><strong id="total">—</strong><small>Seçilen tarih aralığında</small></div><div class="stat"><span class="stat-label">Tamamlanan muayene</span><strong id="completed">—</strong><small>Hekim tarafından tamamlandı</small></div><div class="stat"><span class="stat-label">Tamamlanan ciro</span><strong id="revenue">—</strong><small>Randevu fiyat anlık görüntülerinden</small></div></div>
-<section class="panel"><div class="panel-head"><h2>Hizmet performansı</h2><a href="/api/reports" target="_blank" rel="noopener">API yanıtını görüntüle ↗</a></div><div class="table-responsive"><table class="table"><thead><tr><th>Hizmet</th><th>Randevu sayısı</th><th>Tamamlanan</th><th>Ciro</th></tr></thead><tbody id="report-rows"></tbody></table></div><div class="list-footer" id="report-status" role="status">Veriler yükleniyor…</div></section><p style="font-size:12px">Hesaplama: yalnızca Tamamlandi durumundaki randevuların kaydedilen fiyatı ciroya dahil edilir. Bekleyen, reddedilen ve onaylanmış ama tamamlanmamış randevular ciro değildir.</p>
-@section Scripts{<script>const money=n=>new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:0}).format(n);async function loadReport(e){e?.preventDefault();const p=new URLSearchParams();for(const k of ['from','to'])if(document.getElementById(k).value)p.set(k,document.getElementById(k).value);try{const r=await fetch('/api/reports?'+p),rows=await r.json();if(!r.ok)throw Error(rows.error||'Rapor getirilemedi.');const target=document.getElementById('report-rows');target.replaceChildren();rows.forEach(x=>{const tr=document.createElement('tr');for(const v of [x.service,x.count,x.completed,money(x.revenue)]){const td=document.createElement('td');td.textContent=v;tr.appendChild(td);}target.appendChild(tr);});document.getElementById('total').textContent=rows.reduce((n,x)=>n+x.count,0);document.getElementById('completed').textContent=rows.reduce((n,x)=>n+x.completed,0);document.getElementById('revenue').textContent=money(rows.reduce((n,x)=>n+x.revenue,0));document.getElementById('report-status').textContent=rows.length+' hizmet grubu · /api/reports üzerinden canlı olarak getirildi.';}catch(e){document.getElementById('report-status').textContent=e.message;}}document.getElementById('report-filter').onsubmit=loadReport;loadReport();</script>}
+@* Rapor sayfası: veriler sayfa açılınca /api/reports adresinden JavaScript ile çekilir. *@
+@{ ViewData["Title"] = "Klinik raporları"; }
+
+<div class="page-head">
+    <div>
+        <div class="eyebrow">YÖNETİM · REST API + LINQ</div>
+        <h1>Klinik raporları</h1>
+        <p>Hizmet bazında randevu sayıları ve tamamlanmış muayene cirosu.</p>
+    </div>
+    <span class="pill">Canlı veritabanı verisi</span>
+</div>
+
+<div class="panel" style="padding:23px">
+    <form id="report-filter" class="row g-3 align-items-end">
+        <div class="col-sm-4">
+            <label class="form-label" for="from">Başlangıç tarihi</label>
+            <input type="date" class="form-control" id="from" />
+        </div>
+        <div class="col-sm-4">
+            <label class="form-label" for="to">Bitiş tarihi</label>
+            <input type="date" class="form-control" id="to" />
+        </div>
+        <div class="col-sm-4"><button class="btn btn-primary" type="submit">Raporu getir ↻</button></div>
+    </form>
+</div>
+
+<div class="stats" style="grid-template-columns:repeat(3,1fr)">
+    <div class="stat"><span class="stat-label">Toplam randevu</span><strong id="total">—</strong><small>Seçilen tarih aralığında</small></div>
+    <div class="stat"><span class="stat-label">Tamamlanan muayene</span><strong id="completed">—</strong><small>Hekim tarafından tamamlandı</small></div>
+    <div class="stat"><span class="stat-label">Tamamlanan ciro</span><strong id="revenue">—</strong><small>Randevu fiyat anlık görüntülerinden</small></div>
+</div>
+
+<section class="panel">
+    <div class="panel-head">
+        <h2>Hizmet performansı</h2>
+        <a href="/api/reports" target="_blank" rel="noopener">API yanıtını görüntüle ↗</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Hizmet</th><th>Randevu sayısı</th><th>Tamamlanan</th><th>Ciro</th></tr></thead>
+            <tbody id="report-rows"></tbody>
+        </table>
+    </div>
+    <div class="list-footer" id="report-status" role="status">Veriler yükleniyor…</div>
+</section>
+<p style="font-size:12px">Hesaplama: yalnızca tamamlanan randevuların kaydedilen ücreti ciroya eklenir. Bekleyen, reddedilen ve henüz tamamlanmamış randevular ciroya girmez.</p>
+
+@section Scripts {
+<script>
+    const money = n => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(n);
+    const byId = id => document.getElementById(id);
+
+    async function loadReport(e) {
+        e?.preventDefault();
+        // Tarih seçildiyse adrese parametre olarak eklenir
+        const params = new URLSearchParams();
+        for (const key of ['from', 'to'])
+            if (byId(key).value) params.set(key, byId(key).value);
+        try {
+            const response = await fetch('/api/reports?' + params);
+            const rows = await response.json();
+            if (!response.ok) throw Error(rows.error || 'Rapor getirilemedi.');
+
+            // Tabloyu gelen verilerle yeniden doldur
+            byId('report-rows').replaceChildren();
+            for (const row of rows) {
+                const tr = document.createElement('tr');
+                for (const value of [row.service, row.count, row.completed, money(row.revenue)]) {
+                    const td = document.createElement('td');
+                    td.textContent = value;
+                    tr.appendChild(td);
+                }
+                byId('report-rows').appendChild(tr);
+            }
+            byId('total').textContent = rows.reduce((sum, x) => sum + x.count, 0);
+            byId('completed').textContent = rows.reduce((sum, x) => sum + x.completed, 0);
+            byId('revenue').textContent = money(rows.reduce((sum, x) => sum + x.revenue, 0));
+            byId('report-status').textContent = rows.length + ' hizmet grubu · /api/reports üzerinden getirildi.';
+        } catch (error) {
+            byId('report-status').textContent = error.message;
+        }
+    }
+
+    byId('report-filter').onsubmit = loadReport;
+    loadReport();
+</script>
+}

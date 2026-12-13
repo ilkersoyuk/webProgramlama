@@ -30,6 +30,8 @@ public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAcc
             throw new DomainException(400, string.Join(" ", errors.Select(x => x.ErrorMessage)));
     }
 
+    // Yetki kontrolünün temeli: herkes sadece görebileceği kayıtları sorgular.
+    // Admin hepsini, veteriner kendi hastalarını, üye kendi hayvanlarını görür.
     IQueryable<Pet> VisiblePets()
     {
         var uid = UserId;
@@ -49,6 +51,7 @@ public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAcc
             : db.Appointments.Where(a => a.Pet.OwnerId == uid);
     }
 
+    // Başkasının hayvanı istenirse "bulunamadı" (404) döner.
     async Task<Pet> PetEntity(int id, bool write = false)
     {
         var p = await VisiblePets().FirstOrDefaultAsync(x => x.Id == id)
@@ -84,6 +87,7 @@ public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAcc
 
     public async Task<PetDto> Pet(int id) => ToPet(await PetEntity(id));
 
+    // id yoksa yeni kayıt, varsa güncelleme.
     public async Task<PetDto> SavePet(int? id, PetInput input)
     {
         Validate(input);
@@ -134,6 +138,7 @@ public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAcc
         (await Vaccines()).FirstOrDefault(x => x.Id == id)
         ?? throw new DomainException(404, "Aşı kaydı bulunamadı.");
 
+    // Sonraki doz tarihi uygulama tarihinden sonra olmak zorunda.
     public async Task<VaccineDto> SaveVaccine(int? id, VaccineInput input)
     {
         Validate(input);
@@ -224,6 +229,7 @@ public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAcc
             ))
             .ToList();
 
+    // Hekim kaydedilirken giriş hesabı yoksa oluşturulur ve hizmetleri bağlanır.
     public async Task<VetDto> SaveVet(int? id, VetInput input)
     {
         RequireAdmin();
@@ -428,6 +434,8 @@ public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAcc
         (await Appointments()).FirstOrDefault(x => x.Id == id)
         ?? throw new DomainException(404, "Randevu bulunamadı.");
 
+    // Randevu kuralları: geçmiş tarih olmaz, hekim o hizmeti vermeli,
+    // çalışma saatine sığmalı ve başka randevuyla çakışmamalı.
     async Task CheckSlot(int vetId, Service service, DateTime start, int? exclude = null)
     {
         if (start.Kind != DateTimeKind.Unspecified)
@@ -477,6 +485,7 @@ public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAcc
             throw new DomainException(409, "Bu saat başka bir randevu ile çakışıyor.");
     }
 
+    // Boş saatler 10 dakikalık adımlarla hesaplanır.
     public async Task<List<SlotDto>> Slots(
         int serviceId, DateOnly date, int? vetId = null, int? petId = null, int? appointmentId = null
     )
@@ -601,6 +610,7 @@ public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAcc
         }
     }
 
+    // Muayene notunu sadece randevunun veterineri yazabilir.
     public async Task<AppointmentDto> SetStatus(int id, StatusInput input)
     {
         Validate(input);
@@ -677,6 +687,7 @@ public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAcc
         await db.SaveChangesAsync();
     }
 
+    // LINQ GroupBy ile hizmet bazında rapor.
     public async Task<List<ReportDto>> Reports(DateOnly? from = null, DateOnly? to = null)
     {
         RequireAdmin();

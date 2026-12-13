@@ -1,2 +1,8 @@
-@{ViewData["Title"]="Yetki gerekli";}
-<div class="empty"><span style="font-size:50px">⌑</span><h1>Bu bölüm için yetkiniz yok.</h1><p>Yalnızca kendi rolünüze açık kayıt ve işlemlere erişebilirsiniz.</p><a class="btn btn-primary" href="/">Genel bakışa dön</a></div>
+@* Rolü yetmeyen kullanıcı bu sayfayı görür (403). *@
+@{ ViewData["Title"] = "Yetki gerekli"; }
+<div class="empty">
+    <span style="font-size:50px">⌑</span>
+    <h1>Bu bölüm için yetkiniz yok.</h1>
+    <p>Yalnızca kendi rolünüze açık kayıt ve işlemlere erişebilirsiniz.</p>
+    <a class="btn btn-primary" href="/">Genel bakışa dön</a>
+</div>

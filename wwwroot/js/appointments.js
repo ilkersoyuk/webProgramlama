@@ -1,3 +1,4 @@
+// Randevu formu: boş saatleri getirir ve seçilen saati forma yazar.
 (() => {
     function setupPicker(form) {
         const service = form.querySelector('#ServiceId');

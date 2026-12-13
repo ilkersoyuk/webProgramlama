@@ -1,3 +1,4 @@
+// Hizmet / hekim listelerinde filtreleme ve silme onayı.
 (() => {
     const fold = text => text.toLocaleLowerCase('tr').normalize('NFD')
         .replace(/\p{Mark}/gu, '').replaceAll('ı', 'i').trim();

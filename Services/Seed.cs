@@ -4,6 +4,7 @@ using PatiTakip.Models;
 
 namespace PatiTakip.Services;
 
+// İlk açılışta veritabanını kurar ve örnek verileri ekler.
 public static class Seed
 {
     public static async Task Run(IServiceProvider services, IConfiguration config)

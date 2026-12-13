@@ -1,3 +1,4 @@
+// Hayvan formunda seçilen türe göre ırk listesi.
 (() => {
     const species = document.querySelector('select#Species');
     const breed = document.querySelector('select#Breed');

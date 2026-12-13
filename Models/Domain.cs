@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace PatiTakip.Models;
 
+// Veritabanı tabloları (entity), form modelleri ve DTO sınıfları bu dosyada.
 public class AppUser : IdentityUser
 {
     public string FullName { get; set; } = "";
@@ -112,6 +113,7 @@ public class Appointment
     public string Notes { get; set; } = "";
 }
 
+// EF Core bağlantı sınıfı. İlişkiler ve indeksler OnModelCreating içinde.
 public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>(options)
 {
     public DbSet<Clinic> Clinics => Set<Clinic>();
@@ -140,6 +142,7 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>
     }
 }
 
+// Aşağıdaki DataAnnotations hem sunucuda hem tarayıcıda doğrulama yapar.
 public class PetInput
 {
     [Required, StringLength(60), Display(Name = "Adı")]

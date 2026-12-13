@@ -8,6 +8,8 @@ using PatiTakip.Services;
 
 namespace PatiTakip.Mcp;
 
+// Yapay zekâ asistanının çağırdığı MCP araçları.
+// Sitedeki kurallarla aynı olsun diye hepsi ClinicService kullanıyor.
 [McpServerToolType, Authorize]
 public class VetTools(ClinicService service)
 {
