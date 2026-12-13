@@ -1,0 +1,22 @@
+Tarih: 2026-12-12 (kaynakların geçici kopyasında)
+
+COMMAND: dotnet build
+  Geri yüklenecek projeler belirleniyor...
+  Geri yükleme için tüm projeler güncel.
+  PatiTakip -> C:\Users\İlker Söyük\AppData\Local\Temp\claude\s\786905385847\scratchpad\pt3\bin\Debug\net10.0\PatiTakip.dll
+
+Oluşturma başarılı oldu.
+    0 Uyarı
+    0 Hata
+
+Geçen Süre 00:00:04.69
+
+COMMAND: dotnet list package --vulnerable --include-transitive
+  Geri yüklenecek projeler belirleniyor...
+  Geri yükleme için tüm projeler güncel.
+
+Şu kaynaklar kullanıldı:
+   https://api.nuget.org/v3/index.json
+   C:\Program Files (x86)\Microsoft SDKs\NuGetPackages\
+
+Belirtilen `PatiTakip` projesinin geçerli kaynaklarda güvenlik açığı olan paketi yok.

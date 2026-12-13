@@ -1,0 +1,87 @@
+@using System.Globalization
+@model AppointmentsPage
+@{
+    ViewData["Title"] = "Randevular";
+    var culture = CultureInfo.GetCultureInfo("tr-TR");
+    var filtered = Model.PetId.HasValue || Model.Status is not null;
+    var periods = new[] { ("upcoming", "Yaklaşan"), ("history", "Geçmiş"), ("all", "Tümü") };
+}
+
+<div class="page-head">
+    <div><div class="eyebrow">BAKIM PLANI</div><h1>Randevular</h1><p>Yaklaşan ziyaretleri planlayın, geçmiş randevulara ve muayene notlarına ulaşın.</p></div>
+    @if (Model.CanBook && (Model.Rows.Count > 0 || filtered || Model.Period != "upcoming"))
+    { <a class="btn btn-primary" href="/Portal/AppointmentForm">Randevu oluştur</a> }
+</div>
+<section class="panel appointment-list" aria-label="Randevu kayıtları">
+    <div class="appointment-toolbar">
+        <nav class="appointment-periods" aria-label="Randevu dönemi">
+            @foreach (var (key, label) in periods)
+            {
+                <a asp-action="Appointments" asp-route-period="@key" asp-route-petId="@Model.PetId" asp-route-status="@Model.Status"
+                   class="@(Model.Period == key ? "active" : null)" aria-current="@(Model.Period == key ? "page" : null)">@label</a>
+            }
+        </nav>
+        <form class="appointment-filters" action="/Portal/Appointments" method="get">
+            <input type="hidden" name="period" value="@Model.Period" />
+            <div><label for="appointment-pet" class="form-label">Hayvan</label>
+                <select id="appointment-pet" class="form-select" name="petId">
+                    <option value="">Tüm hayvanlar</option>
+                    @foreach (var pet in Model.Pets)
+                    { <option value="@pet.Id" selected="@(Model.PetId == pet.Id ? "selected" : null)">@pet.Name</option> }
+                </select>
+            </div>
+            <div><label for="appointment-status" class="form-label">Durum</label>
+                <select id="appointment-status" class="form-select" name="status">
+                    <option value="">Tüm durumlar</option>
+                    @foreach (var (key, label) in AppointmentPresentation.StatusLabels)
+                    { <option value="@key" selected="@(Model.Status == key ? "selected" : null)">@label</option> }
+                </select>
+            </div>
+            <button class="btn btn-outline-primary" type="submit">Filtrele</button>
+        </form>
+    </div>
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="appointment-empty">
+            <h2>@(filtered ? "Filtrelere uyan randevu yok" : Model.Period == "upcoming" ? "Yaklaşan randevu yok" : Model.Period == "history" ? "Randevu geçmişi henüz boş" : "Henüz bir randevu yok")</h2>
+            @if (filtered)
+            { <p>Başka bir hayvan veya durum seçin.</p><a class="btn btn-outline-primary" asp-action="Appointments" asp-route-period="@Model.Period">Filtreleri temizle</a> }
+            else if (Model.CanBook && Model.Period == "upcoming")
+            { <p>Dostunuz için bir hizmet ve uygun saat seçerek başlayın.</p><a class="btn btn-primary" href="/Portal/AppointmentForm">Randevu oluştur</a> }
+            else
+            { <p>Bu bölümde gösterilecek kayıt bulunmuyor.</p> }
+        </div>
+    }
+    else
+    {
+        <p class="appointment-count">@Model.Rows.Count randevu</p>
+        <table class="appointment-table" role="table" aria-label="Randevular">
+            <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Tarih / saat</th><th role="columnheader" scope="col">Dostunuz / Hizmet</th><th role="columnheader" scope="col">Hekim</th><th role="columnheader" scope="col">Süre / Ücret</th><th role="columnheader" scope="col">Durum</th><th role="columnheader" scope="col">İşlemler</th></tr></thead>
+            <tbody role="rowgroup">
+            @foreach (var a in Model.Rows)
+            {
+                var canCancel = Model.CanBook && AppointmentPresentation.IsUpcoming(a, Model.Now);
+                <tr role="row" data-appointment-id="@a.Id">
+                    <td role="cell" class="appointment-when"><time datetime="@a.StartsAt.ToString("yyyy-MM-ddTHH:mm")"><strong>@a.StartsAt.ToString("d MMM yyyy", culture)</strong><span>@a.StartsAt.ToString("HH:mm")</span></time></td>
+                    <td role="cell" class="appointment-subject"><strong>@a.PetName</strong><span>@a.ServiceName</span></td>
+                    <td role="cell" class="appointment-vet">@a.VeterinarianName</td>
+                    <td role="cell" class="appointment-price">@a.DurationMinutes dk<span>@a.Price.ToString("N2", culture) ₺</span></td>
+                    <td role="cell" class="appointment-status"><span class="pill @a.Status">@AppointmentPresentation.StatusLabel(a.Status)</span></td>
+                    <td role="cell" class="appointment-actions">
+                        @if (canCancel)
+                        {
+                            <form method="post" action="/Portal/CancelAppointment/@a.Id" data-appointment-cancel="@a.PetName · @a.StartsAt.ToString("d MMM yyyy HH:mm", culture)">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-outline-danger btn-sm" type="submit">İptal et</button>
+                            </form>
+                        }
+                        <a class="btn btn-outline-primary btn-sm" href="/Portal/AppointmentDetails/@a.Id">Detayı görüntüle</a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</section>
+@section Styles { <link rel="stylesheet" href="~/css/appointments.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/appointments.js" asp-append-version="true"></script> }

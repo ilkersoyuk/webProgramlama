@@ -1,0 +1,48 @@
+@model VaccineCatalogPage
+@{
+    var month = Model.Month;
+    var before = month > DateOnly.MinValue ? month.AddMonths(-1).ToString("yyyy-MM") : null;
+    var after = month < new DateOnly(9999, 12, 1) ? month.AddMonths(1).ToString("yyyy-MM") : null;
+    var days = DateTime.DaysInMonth(month.Year, month.Month);
+    var offset = ((int)month.DayOfWeek + 6) % 7;
+    var remaining = (7 - ((offset + days) % 7)) % 7;
+    var events = Model.MonthEvents();
+    var weekdays = new[] { "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz" };
+}
+<section class="catalog-calendar" aria-labelledby="calendar-month">
+    <header class="catalog-calendar-head">
+        <h2 id="calendar-month">@month.ToString("MMMM yyyy", CatalogText.Turkish)</h2>
+        <div class="catalog-calendar-nav">
+            @if (before != null) { <a class="btn btn-outline-primary" asp-action="Vaccines" asp-route-gorunum="takvim" asp-route-petId="@Model.PetId" asp-route-ay="@before" aria-label="Önceki ay">← <span>Önceki ay</span></a> }
+            @if (after != null) { <a class="btn btn-outline-primary" asp-action="Vaccines" asp-route-gorunum="takvim" asp-route-petId="@Model.PetId" asp-route-ay="@after" aria-label="Sonraki ay"><span>Sonraki ay</span> →</a> }
+        </div>
+    </header>
+    @if (events.Count == 0) { <p class="catalog-history-empty">Bu ayda aşı kaydı veya planlanan doz yok.</p> }
+    <div class="catalog-calendar-grid@(events.Count == 0 ? " catalog-calendar-grid-empty" : "")">
+        @foreach (var weekday in weekdays) { <div class="catalog-weekday" aria-hidden="true">@weekday</div> }
+        @for (var n = 0; n < offset; n++) { <div class="catalog-calendar-pad" aria-hidden="true"></div> }
+        @for (var day = 1; day <= days; day++)
+        {
+            var date = month.AddDays(day - 1);
+            var hasEvents = events.Contains(date);
+            <div class="catalog-calendar-day@(hasEvents ? " catalog-day-has-events" : "")@(date == Model.Today ? " catalog-calendar-today" : "")" aria-hidden="@(hasEvents ? null : "true")">
+                <time datetime="@date.ToString("yyyy-MM-dd")"><span class="visually-hidden">@date.ToString("dd MMMM yyyy", CatalogText.Turkish)</span><span class="catalog-date-desktop" aria-hidden="true">@day</span><span class="catalog-date-compact" aria-hidden="true">@date.ToString("dd MMMM · dddd", CatalogText.Turkish)</span></time>
+                @foreach (var item in events[date])
+                {
+                    var record = item.Record;
+                    var kind = item.IsDose ? (date >= Model.Today ? "Sonraki doz" : "Planlanan doz (tarihi geçti)") : "Uygulanan aşı";
+                    <details class="catalog-calendar-event @(item.IsDose ? "catalog-dose-event" : "")" data-vaccine-event>
+                        <summary><span>@record.Name</span><span>@record.PetName · @(item.IsDose ? "Doz" : "Uygulama")</span></summary>
+                        <div class="catalog-event-detail">
+                            <strong>@kind</strong>
+                            <div>Uygulama: @record.GivenDate.ToString("dd MMMM yyyy", CatalogText.Turkish)</div>
+                            @if (record.NextDose is DateOnly next) { <div>Planlanan doz: @next.ToString("dd MMMM yyyy", CatalogText.Turkish)</div> }
+                            <a asp-action="VaccineForm" asp-route-id="@record.Id">Kaydı düzenle</a>
+                        </div>
+                    </details>
+                }
+            </div>
+        }
+        @for (var n = 0; n < remaining; n++) { <div class="catalog-calendar-pad" aria-hidden="true"></div> }
+    </div>
+</section>

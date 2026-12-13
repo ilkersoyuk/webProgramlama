@@ -1,0 +1,264 @@
+@using Microsoft.AspNetCore.Antiforgery
+@inject IAntiforgery Antiforgery
+@{
+    ViewData["Title"] = "Klinik asistanı";
+    var csrf = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    // Klinik pazar günleri kapalı: tarih kutusu ilk açık günle başlar.
+    var day = DateTime.Today.AddDays(1);
+    while (day.DayOfWeek == DayOfWeek.Sunday) day = day.AddDays(1);
+    // Randevuyu hayvan sahibi veya yönetici oluşturur.
+    var canBook = !User.IsInRole("Veteriner") || User.IsInRole("Admin");
+}
+
+<div class="page-head">
+    <div><h1>Klinik asistanı</h1><p>Aşı zamanını öğrenin, boş saatlere bakın ve randevu alın.</p></div>
+    <span class="pill" id="mcp-state">Bağlanıyor…</span>
+</div>
+
+<div class="detail-grid">
+    <section class="panel">
+        <div class="panel-head"><h2>Sıradaki aşı ne zaman?</h2></div>
+        <div class="panel-body assistant-body">
+            <label class="form-label" for="pet">Evcil hayvan</label>
+            <select class="form-select" id="pet"></select>
+            <button type="button" class="btn btn-primary" id="ask-vaccine">Aşı zamanını söyle</button>
+            <div class="assistant-answer" id="vaccine-answer" role="status" hidden></div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>@(canBook ? "Boş saat bul ve randevu al" : "Boş saatlere bak")</h2></div>
+        <div class="panel-body assistant-body">
+            <label class="form-label" for="service">Hizmet</label>
+            <select class="form-select" id="service"></select>
+            <label class="form-label" for="date">Tarih</label>
+            <input class="form-control" type="date" id="date" value="@day.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            <button type="button" class="btn btn-primary" id="ask-slots">Boş saatleri göster</button>
+            <div class="assistant-answer" id="slot-answer" role="status" hidden></div>
+            <div class="slots" id="slot-list" role="group" aria-label="Boş saatler"></div>
+            @if (canBook)
+            {
+                <div id="booking" hidden>
+                    <p id="booking-summary"></p>
+                    <button type="button" class="btn btn-primary" id="book">Randevuyu oluştur</button>
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+<details class="panel assistant-technical" id="teknik">
+    <summary>Teknik ayrıntılar (MCP istekleri ve yanıtları)</summary>
+    <div class="panel-body assistant-body">
+        <p>Yukarıdaki düğmeler, oturumunuzla <code>POST /mcp</code> adresine gerçek MCP istekleri gönderir.
+            Dış istemcilerin adresi: <code>@Context.Request.Scheme://@Context.Request.Host/mcp</code> (Bearer token gerekir).</p>
+        <button type="button" class="btn btn-outline-primary" id="discover">Bağlan ve araçları listele</button>
+        <label class="form-label" for="tool">Araç</label>
+        <select id="tool" class="form-select">
+            <option value="asi_takvimi">asi_takvimi</option>
+            <option value="hayvanlarim">hayvanlarim</option>
+            <option value="hizmetler">hizmetler</option>
+            <option value="uygun_saatler">uygun_saatler</option>
+            <option value="randevu_olustur">randevu_olustur (veri yazar)</option>
+        </select>
+        <label class="form-label" for="arguments">Araç parametreleri (JSON)</label>
+        <textarea class="form-control assistant-code" rows="6" id="arguments" spellcheck="false">{"hayvanAdi":"Pamuk"}</textarea>
+        <div class="form-check" id="write-confirm" hidden>
+            <input type="checkbox" class="form-check-input" id="confirm-write" />
+            <label class="form-check-label" for="confirm-write">Veritabanında randevu oluşturulmasını onaylıyorum.</label>
+        </div>
+        <button class="btn btn-outline-primary" id="call" type="button">Aracı çalıştır</button>
+        <div id="mcp-error" role="alert" class="text-danger"></div>
+        <button id="clear-log" class="btn btn-outline-primary btn-sm" type="button">Günlüğü temizle</button>
+        <pre id="mcp-log" class="code-box">Henüz istek gönderilmedi.</pre>
+    </div>
+</details>
+
+@section Scripts {
+<script>
+const csrf = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(csrf));
+const byId = id => document.getElementById(id);
+const log = byId('mcp-log'), tool = byId('tool'), args = byId('arguments');
+let nextId = 1, version = '2025-06-18', connected = null, chosen = null, pets = [];
+
+/* ---------- MCP iletişimi ---------- */
+function entry(label, data) {
+    const old = log.textContent.startsWith('Henüz') ? '' : log.textContent;
+    log.textContent = label + '\n' + JSON.stringify(data, null, 2) + '\n\n' + old;
+}
+
+async function rpc(method, params) {
+    const payload = { jsonrpc: '2.0', id: nextId++, method, params };
+    entry('→ İSTEK · ' + method, payload);
+    const response = await fetch('/mcp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream',
+                   'MCP-Protocol-Version': version, 'X-CSRF-TOKEN': csrf },
+        body: JSON.stringify(payload)
+    });
+    const text = await response.text();
+    let data;
+    try {
+        // Yanıt düz JSON ya da "data:" satırlarıyla (SSE) gelebilir.
+        const sse = text.startsWith('event:') || text.startsWith('data:');
+        data = JSON.parse(sse ? text.split('\n').filter(x => x.startsWith('data:')).map(x => x.slice(5).trim()).join('\n') : text);
+    } catch {
+        throw Error('Sunucudan yanıt alınamadı (HTTP ' + response.status + ').');
+    }
+    entry('← YANIT · HTTP ' + response.status, data);
+    if (!response.ok || data.error) throw Error(data.error?.message || data.error || 'İstek başarısız.');
+    return data.result;
+}
+
+async function discover() {
+    const init = await rpc('initialize', { protocolVersion: version, capabilities: {},
+        clientInfo: { name: 'PatiTakip Tarayıcı İstemcisi', version: '1.0.0' } });
+    version = init.protocolVersion || version;
+    const result = await rpc('tools/list', {});
+    byId('mcp-state').textContent = '● Bağlı · ' + result.tools.length + ' gerçek araç';
+    return result;
+}
+
+const connect = () => connected ??= discover().catch(e => { connected = null; throw e; });
+
+// Aracı çağırır; iş kuralı hatasında sunucunun Türkçe açıklamasını fırlatır.
+async function callTool(name, parameters) {
+    await connect();
+    const result = await rpc('tools/call', { name, arguments: parameters });
+    const text = result.content?.[0]?.text ?? '';
+    if (result.isError) throw Error(text || 'İşlem yapılamadı.');
+    return JSON.parse(text);
+}
+
+/* ---------- Türkçe cevaplar ---------- */
+const toDate = value => new Date(value.length === 10 ? value + 'T00:00:00' : value);
+const longDate = value => toDate(value).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+function show(id, message) {
+    const box = byId(id);
+    box.textContent = message;
+    box.hidden = !message;
+}
+
+function fill(select, items, label) {
+    select.replaceChildren(...items.map(item => new Option(label(item), item.id)));
+}
+
+async function loadLists() {
+    pets = await callTool('hayvanlarim', {});
+    fill(byId('pet'), pets, p => p.name + ' (' + p.species + ')');
+    fill(byId('service'), await callTool('hizmetler', {}), s => s.name + ' · ' + s.durationMinutes + ' dk · ' + s.price + ' ₺');
+    if (!pets.length) show('vaccine-answer', 'Kayıtlı evcil hayvan bulunmuyor.');
+}
+
+// Her aşının en son kaydına bakılır; sonraki dozu en yakın olan seçilir.
+function nextVaccine(records) {
+    const latest = new Map();
+    for (const v of records) {
+        if (!latest.has(v.name) || latest.get(v.name).givenDate < v.givenDate) latest.set(v.name, v);
+    }
+    return [...latest.values()].filter(v => v.nextDose).sort((a, b) => a.nextDose.localeCompare(b.nextDose))[0];
+}
+
+byId('ask-vaccine').onclick = async () => {
+    const pet = pets.find(p => p.id === Number(byId('pet').value));
+    if (!pet) return show('vaccine-answer', 'Önce bir evcil hayvan ekleyin.');
+    try {
+        const records = (await callTool('asi_takvimi', { hayvanAdi: pet.name })).filter(v => v.petId === pet.id);
+        const next = nextVaccine(records);
+        if (!next) return show('vaccine-answer', pet.name + ' için planlanmış bir aşı yok.');
+        const late = toDate(next.nextDose) < new Date(new Date().toDateString());
+        show('vaccine-answer', pet.name + (late ? ' için aşı gecikmiş: ' : ' için sıradaki aşı: ')
+            + next.name + ', ' + longDate(next.nextDose) + '.');
+    } catch (e) { show('vaccine-answer', e.message); }
+};
+
+function clearSlots() {
+    chosen = null;
+    byId('slot-list').replaceChildren();
+    if (byId('booking')) byId('booking').hidden = true;
+}
+
+async function loadSlots() {
+    clearSlots();
+    const slots = await callTool('uygun_saatler', { hizmetId: Number(byId('service').value), tarih: byId('date').value });
+    show('slot-answer', slots.length
+        ? longDate(byId('date').value) + ' için ' + slots.length + ' boş seçenek var.'
+        : 'Bu tarihte boş saat yok. Başka bir gün deneyin (pazar günleri klinik kapalı).');
+    for (const slot of slots) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-outline-primary btn-sm';
+        button.textContent = slot.startsAt.slice(11, 16) + ' · ' + slot.veterinarianName;
+        button.onclick = () => pick(slot, button);
+        byId('slot-list').append(button);
+    }
+}
+
+function pick(slot, button) {
+    if (!byId('booking')) return;
+    for (const other of byId('slot-list').children) other.classList.remove('active');
+    button.classList.add('active');
+    chosen = slot;
+    byId('booking').hidden = false;
+    updateSummary();
+}
+
+function updateSummary() {
+    const pet = pets.find(p => p.id === Number(byId('pet').value));
+    if (!chosen || !pet) return;
+    byId('booking-summary').textContent = pet.name + ' · ' + byId('service').selectedOptions[0].text.split(' · ')[0]
+        + ' · ' + longDate(chosen.startsAt) + ' ' + chosen.startsAt.slice(11, 16) + ' · ' + chosen.veterinarianName
+        + '. Hayvanı "Evcil hayvan" listesinden değiştirebilirsiniz.';
+}
+
+byId('ask-slots').onclick = () => loadSlots().catch(e => show('slot-answer', e.message));
+byId('service').onchange = byId('date').onchange = () => { clearSlots(); show('slot-answer', ''); };
+byId('pet').onchange = () => { show('vaccine-answer', ''); updateSummary(); };
+
+if (byId('book')) byId('book').onclick = async () => {
+    const button = byId('book');
+    button.disabled = true;
+    try {
+        const saved = await callTool('randevu_olustur', {
+            hayvanId: Number(byId('pet').value), hizmetId: Number(byId('service').value),
+            veterinerId: chosen.veterinarianId, tarihSaat: chosen.startsAt
+        });
+        clearSlots();
+        show('slot-answer', saved.petName + ' için randevu oluşturuldu: ' + longDate(saved.startsAt) + ' '
+            + saved.startsAt.slice(11, 16) + ', ' + saved.veterinarianName + '. Klinik onayı bekleniyor.');
+    } catch (e) { show('slot-answer', e.message); }
+    button.disabled = false;
+};
+
+/* ---------- Teknik ayrıntılar ---------- */
+tool.onchange = () => {
+    byId('confirm-write').checked = false;
+    byId('write-confirm').hidden = tool.value !== 'randevu_olustur';
+    const samples = {
+        asi_takvimi: { hayvanAdi: 'Pamuk' },
+        hayvanlarim: {},
+        hizmetler: {},
+        uygun_saatler: { hizmetId: 1, tarih: '@day.ToString("yyyy-MM-dd")' },
+        randevu_olustur: { hayvanId: 1, hizmetId: 1, veterinerId: 1, tarihSaat: '@day.ToString("yyyy-MM-dd")' + 'T14:00:00' }
+    };
+    args.value = JSON.stringify(samples[tool.value], null, 2);
+};
+
+byId('discover').onclick = async () => {
+    byId('mcp-error').textContent = '';
+    try { await discover(); } catch (e) { byId('mcp-error').textContent = e.message; }
+};
+
+byId('call').onclick = async () => {
+    byId('mcp-error').textContent = '';
+    try {
+        if (tool.value === 'randevu_olustur' && !byId('confirm-write').checked) throw Error('Veri yazma işlemini önce onaylayın.');
+        await callTool(tool.value, JSON.parse(args.value));
+    } catch (e) { byId('mcp-error').textContent = e.message; }
+};
+byId('clear-log').onclick = () => log.textContent = '';
+
+loadLists().catch(e => { byId('mcp-state').textContent = 'Bağlantı kurulamadı'; show('vaccine-answer', e.message); });
+</script>
+}

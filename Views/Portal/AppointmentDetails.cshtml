@@ -1,0 +1,87 @@
+@using System.Globalization
+@model AppointmentDetailsPage
+@{
+    var a = Model.Appointment;
+    ViewData["Title"] = "Randevu #" + a.Id;
+    var culture = CultureInfo.GetCultureInfo("tr-TR");
+    var canManage = Model.CanManage && AppointmentPresentation.IsUpcoming(a, DateTime.Now);
+    var vet = User.IsInRole("Veteriner");
+    var canDecide = (vet || User.IsInRole("Admin")) && a.Status is not ("Tamamlandi" or "IptalEdildi");
+}
+
+<div class="page-head">
+    <div><div class="eyebrow">RANDEVU DOSYASI #@a.Id</div><h1>@a.PetName · @a.ServiceName</h1><p>Randevu bilgileri, durum ve muayene notu.</p></div>
+    <a class="btn btn-outline-primary" href="/Portal/Appointments">← Randevulara dön</a>
+</div>
+@if (Model.Result is not null)
+{
+    <div class="appointment-result" role="status">
+        <div><h2>@Model.Result</h2><p>@a.PetName · @a.ServiceName · @a.VeterinarianName · @a.StartsAt.ToString("d MMMM yyyy, HH:mm", culture). Klinik onayı bekleniyor.</p></div>
+        <a class="btn btn-outline-primary" href="/">Genel bakış</a>
+    </div>
+}
+<div class="detail-grid appointment-detail">
+    <section class="panel">
+        <div class="panel-head"><h2>Randevu bilgileri</h2><span class="pill @a.Status">@AppointmentPresentation.StatusLabel(a.Status)</span></div>
+        <dl class="detail-list">
+            <div><dt>Evcil hayvan</dt><dd><a href="/Portal/PetDetails/@a.PetId">@a.PetName ↗</a></dd></div>
+            <div><dt>Hizmet</dt><dd>@a.ServiceName</dd></div>
+            <div><dt>Veteriner hekim</dt><dd>@a.VeterinarianName</dd></div>
+            <div><dt>Tarih / saat</dt><dd><time datetime="@a.StartsAt.ToString("yyyy-MM-ddTHH:mm")">@a.StartsAt.ToString("d MMMM yyyy, HH:mm", culture)</time></dd></div>
+            <div><dt>Kaydedilen süre</dt><dd>@a.DurationMinutes dakika</dd></div>
+            <div><dt>Kaydedilen ücret</dt><dd>@a.Price.ToString("N2", culture) ₺</dd></div>
+        </dl>
+        <div class="panel-body appointment-detail-footer">
+            <small>Süre ve ücret, randevu kaydedildiği andaki değerlerdir.</small>
+            @if (canManage)
+            {
+                <div class="appointment-detail-actions">
+                    <a class="btn btn-outline-primary" href="/Portal/AppointmentForm/@a.Id">Randevuyu düzenle</a>
+                    <form method="post" action="/Portal/CancelAppointment/@a.Id" data-appointment-cancel="@a.PetName · @a.StartsAt.ToString("d MMM yyyy HH:mm", culture)">
+                        @Html.AntiForgeryToken()
+                        <button class="btn btn-outline-danger" type="submit">Randevuyu iptal et</button>
+                    </form>
+                </div>
+            }
+            @if (User.IsInRole("Admin"))
+            {
+                <form method="post" action="/Portal/DeleteAppointment/@a.Id" onsubmit="return confirm('Bu randevu ve muayene notu kalıcı olarak silinsin mi? Bu işlem geri alınamaz.');">
+                    @Html.AntiForgeryToken()
+                    <button class="btn btn-outline-danger" type="submit">Kaydı sil</button>
+                </form>
+            }
+        </div>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Muayene notu</h2></div>
+        <div class="panel-body appointment-note">
+            <div class="notes">@(string.IsNullOrWhiteSpace(a.Notes) ? "Henüz muayene notu girilmedi. Randevu tamamlandığında ilgili hekim tarafından kaydedilir." : a.Notes)</div>
+            @if (canDecide)
+            {
+                <form method="post" action="/Portal/Status/@a.Id" class="appointment-decision" data-appointment-decision>
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label for="Status" class="form-label">Randevu kararı</label>
+                        <select class="form-select" id="Status" name="Status">
+                            <option value="Onaylandi">Onayla</option>
+                            <option value="Reddedildi">Reddet</option>
+                            @if (vet && a.Status == "Onaylandi") { <option value="Tamamlandi">Tamamlandı</option> }
+                        </select>
+                    </div>
+                    @if (vet)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label" for="Notes">Muayene notu</label>
+                            <textarea id="Notes" name="Notes" class="form-control" rows="4" maxlength="3000" aria-describedby="appointment-note-help">@a.Notes</textarea>
+                            <small id="appointment-note-help">Tamamlamak için muayene notu zorunludur.</small>
+                        </div>
+                    }
+                    else { <p>Muayene notunu yalnızca atanan hekim yazar.</p> }
+                    <button class="btn btn-primary" type="submit">Kararı kaydet</button>
+                </form>
+            }
+        </div>
+    </section>
+</div>
+@section Styles { <link rel="stylesheet" href="~/css/appointments.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/appointments.js" asp-append-version="true"></script> }

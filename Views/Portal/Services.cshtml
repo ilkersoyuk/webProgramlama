@@ -1,0 +1,48 @@
+@model ServicesCatalogPage
+@section Styles { <link rel="stylesheet" href="~/css/catalog.css" asp-append-version="true" /> }
+@{ ViewData["Title"] = "Hizmetler"; }
+<div class="page-head">
+    <div><h1>Hizmetler</h1><p>Bakım seçeneklerini, sürelerini ve ücretlerini karşılaştırın.</p></div>
+    @if (Model.CanManage) { <a class="btn btn-primary" asp-action="ServiceForm">Hizmet ekle</a> }
+</div>
+<div class="catalog">
+    @if (Model.Services.Count == 0) { <p class="catalog-empty">Henüz hizmet eklenmedi.</p> }
+    else
+    {
+        <div class="catalog-grid">
+            @foreach (var service in Model.Services)
+            {
+                var icon = $"~/assets/icons/{CatalogText.ServiceIcon(service.Name)}.svg";
+                <article class="catalog-card">
+                    <header class="catalog-card-head">
+                        <span class="catalog-icon"><img src="@Url.Content(icon)" width="24" height="24" alt="" /></span>
+                        <div><h2>@service.Name</h2></div>
+                    </header>
+                    <p class="catalog-description">@(string.IsNullOrWhiteSpace(service.Description) ? "Bu hizmet için henüz açıklama eklenmedi." : service.Description)</p>
+                    <dl class="catalog-facts"><div><dt>Süre</dt><dd>@service.DurationMinutes dk</dd></div><div><dt>Ücret</dt><dd>@service.Price.ToString("#,0.##", CatalogText.Turkish) ₺</dd></div></dl>
+                    @if (Model.CanBook || Model.CanManage)
+                    {
+                        <div class="catalog-actions">
+                            @if (Model.CanBook)
+                            {
+                                <a class="btn btn-primary" asp-action="AppointmentForm" asp-route-serviceId="@service.Id">Bu hizmete randevu al</a>
+                            }
+                            @if (Model.CanManage)
+                            {
+                                <a class="btn btn-outline-primary" asp-action="ServiceForm" asp-route-id="@service.Id">Düzenle</a>
+                                <button class="btn btn-outline-danger" type="button" hidden data-delete-url="@Url.Action("DeleteService", new { id = service.Id })" data-delete-title="@service.Name silinsin mi?">Sil</button>
+                            }
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+    }
+    @if (Model.CanManage && Model.Services.Count > 0)
+    {
+        @await Html.PartialAsync("_CatalogDeleteDialog", "Bu işlem geri alınamaz.")
+    }
+</div>
+@section Scripts {
+    @if (Model.CanManage) { <script src="~/js/catalog.js" asp-append-version="true" defer></script> }
+}

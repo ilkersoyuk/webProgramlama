@@ -1,0 +1,16 @@
+PatiTakip - Demo giriş bilgileri
+Giriş adresi: http://localhost:5080/Account/Login
+
+ROL          AD                  E-POSTA                      ŞİFRE
+Admin        Klinik Yöneticisi   b241210059@sakarya.edu.tr    sau
+Veteriner    Dr. İlker Söyük     veteriner@patitakip.local    Pati123!
+Veteriner    Dr. Mehmet Bilgin   hekim@patitakip.local        Pati123!
+Üye          Deneme Üye          uye@patitakip.local          Pati123!
+Üye          Diğer Üye           diger@patitakip.local        Pati123!
+
+Notlar
+- Liste 13.12.2026 tarihinde App_Data/patitakip.db içindeki 5 hesaptan hazırlandı.
+- Admin panelinden eklenen yeni veteriner hesabının ilk şifresi: Pati123!
+- "Üye ol" sayfasından açılan hesapların şifresini kullanıcı belirler; veritabanında
+  yalnızca özeti (hash) tutulur, bu dosyaya kendiliğinden eklenmez.
+- Bunlar yalnızca demo hesaplarıdır. Gerçek bir şifreyi bu dosyaya yazmayın.

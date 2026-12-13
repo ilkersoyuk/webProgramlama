@@ -1,0 +1,85 @@
+@using System.Globalization
+@using System.Text.Json
+@model FormPage
+@{
+    var input = (AppointmentInput)Model.Input;
+    var services = (IReadOnlyList<ServiceDto>)ViewData["AppointmentServices"]!;
+    var vets = (IReadOnlyList<VetDto>)ViewData["AppointmentVets"]!;
+    var culture = CultureInfo.GetCultureInfo("tr-TR");
+    var chosenService = services.FirstOrDefault(x => x.Id == input.ServiceId);
+    var serviceInfo = JsonSerializer.Serialize(services.Select(s => new { id = s.Id, duration = $"{s.DurationMinutes} dk", price = $"{s.Price.ToString("N2", culture)} ₺" }));
+    var vetInfo = JsonSerializer.Serialize(vets.Select(v => new { id = v.Id, services = v.ServiceIds }));
+    var today = DateTime.Today;
+    var date = input.StartsAt == default ? today.AddDays(1) : input.StartsAt;
+    var startsAt = input.StartsAt == default ? "" : input.StartsAt.ToString("yyyy-MM-ddTHH:mm");
+    var appointmentId = ViewData["AppointmentId"] as int?;
+    foreach (var option in Model.Options["PetId"]) option.Selected = option.Value == input.PetId.ToString();
+    foreach (var option in Model.Options["ServiceId"]) option.Selected = option.Value == input.ServiceId.ToString();
+    foreach (var option in Model.Options["VeterinarianId"]) option.Selected = option.Value == input.VeterinarianId.ToString();
+}
+
+<div class="page-head">
+    <div><div class="eyebrow">BAKIM PLANI</div><h1>@Model.Title</h1><p>@Model.Subtitle</p></div>
+    <a class="btn btn-outline-primary" href="@Model.Back">← Randevulara dön</a>
+</div>
+<div class="form-grid appointment-form-grid">
+    <form class="form-panel" method="post" action="@Model.Action" id="record-form" data-appointment-form
+          data-slots-url="@Url.Action("AppointmentSlots", "Portal")" data-appointment-id="@appointmentId"
+          data-service-info="@serviceInfo" data-vet-info="@vetInfo">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All"></div>
+        @if (Model.Options["PetId"].Count == 0)
+        {
+            <div class="alert alert-info">Randevu almak için önce bir evcil hayvan ekleyin. <a href="/Portal/PetForm">Yeni dost ekle</a></div>
+        }
+        <div class="form-fields">
+            <div>
+                <label for="PetId" class="form-label">Evcil hayvan <span aria-hidden="true">*</span></label>
+                @Html.DropDownList("PetId", Model.Options["PetId"], "Dostunuzu seçin", new { @class = "form-select", required = "required" })
+                @Html.ValidationMessage("PetId")
+            </div>
+            <div>
+                <label for="ServiceId" class="form-label">Hizmet <span aria-hidden="true">*</span></label>
+                @Html.DropDownList("ServiceId", Model.Options["ServiceId"], "Hizmet seçin", new { @class = "form-select", required = "required", data_service_select = "" })
+                @Html.ValidationMessage("ServiceId")
+            </div>
+            <div>
+                <label for="VeterinarianId" class="form-label">Veteriner hekim</label>
+                @Html.DropDownList("VeterinarianId", Model.Options["VeterinarianId"], "Tüm hekimler", new { @class = "form-select", aria_describedby = "appointment-vet-help" })
+                <small id="appointment-vet-help" class="appointment-field-help">İsterseniz hekimi saatle birlikte seçebilirsiniz.</small>
+                @Html.ValidationMessage("VeterinarianId")
+            </div>
+            <div data-manual-time>
+                <label for="StartsAt" class="form-label">Randevu tarihi / saati <span aria-hidden="true">*</span></label>
+                @Html.TextBox("StartsAt", startsAt, new { @class = "form-control", type = "datetime-local", step = "600" })
+                <noscript><small class="appointment-field-help">Bir hekim seçin ve saati 10 dakikalık adımlarla girin. Uygunluk kaydettiğinizde kontrol edilir.</small></noscript>
+            </div>
+            <div data-slot-date-field hidden>
+                <label for="appointment-date" class="form-label">Randevu tarihi <span aria-hidden="true">*</span></label>
+                <input id="appointment-date" class="form-control" type="date" value="@date.ToString("yyyy-MM-dd")"
+                       min="@today.ToString("yyyy-MM-dd")" max="@today.AddYears(1).ToString("yyyy-MM-dd")" aria-describedby="slot-message" />
+            </div>
+        </div>
+        @Html.ValidationMessage("StartsAt")
+        <section class="slot-box appointment-slot-box" data-slot-picker hidden aria-labelledby="slot-heading">
+            <div class="appointment-slot-heading"><h2 id="slot-heading">Uygun saatler</h2><button type="button" class="btn btn-outline-primary btn-sm" id="load-slots">Saatleri yenile</button></div>
+            <p id="slot-message" role="status" tabindex="-1">Hizmet ve tarih seçerek uygun saatleri görün.</p>
+            <div id="slots" class="slots" role="group" aria-label="Uygun saat seçenekleri"></div>
+        </section>
+        <div class="form-actions">
+            <a class="btn btn-outline-primary" href="@Model.Back">Vazgeç</a>
+            <button type="submit" class="btn btn-primary" disabled="@(Model.Options["PetId"].Count == 0 ? "disabled" : null)">@(appointmentId.HasValue ? "Değişiklikleri kaydet" : "Randevu oluştur")</button>
+        </div>
+    </form>
+    <aside class="form-note appointment-service-note">
+        <h2>Hizmet özeti</h2>
+        <div class="appointment-service-summary" aria-live="polite">
+            <p data-service-placeholder hidden="@(chosenService is null ? null : "hidden")">Bir hizmet seçtiğinizde süre ve ücret burada görünür.</p>
+            <dl data-service-summary hidden="@(chosenService is null ? "hidden" : null)">
+                <div><dt>Süre</dt><dd data-service-duration>@(chosenService is null ? "" : $"{chosenService.DurationMinutes} dk")</dd></div>
+                <div><dt>Ücret</dt><dd data-service-price>@(chosenService is null ? "" : $"{chosenService.Price.ToString("N2", culture)} ₺")</dd></div>
+            </dl>
+        </div>
+        <p>@Model.Hint</p>
+    </aside>
+</div>

@@ -1,0 +1,61 @@
+@model PetsCatalogPage
+@section Styles { <link rel="stylesheet" href="~/css/catalog.css" asp-append-version="true" /> }
+@{
+    ViewData["Title"] = Model.IsVet ? "Hastalarım" : "Evcil hayvanlarım";
+    var species = Model.Pets.Select(p => p.Species).Distinct().Order(StringComparer.Create(CatalogText.Turkish, true));
+}
+<div class="page-head">
+    <div><h1>@ViewData["Title"]</h1><p>Profilleri ve sağlık dosyalarını bir arada görün.</p></div>
+    @if (Model.CanManage && Model.Pets.Count > 0)
+    {
+        <a class="btn btn-primary" asp-action="PetForm">Yeni dost ekle</a>
+    }
+</div>
+<div class="catalog" data-catalog-filter>
+    @if (Model.Pets.Count == 0)
+    {
+        <div class="catalog-empty">
+            <img src="~/assets/icons/paw-print.svg" width="32" height="32" alt="" />
+            <h2>Henüz evcil hayvan kaydı yok.</h2>
+            @if (Model.CanManage)
+            {
+                <p>Sağlık takibine başlamak için bir profil oluşturun.</p>
+                <a class="btn btn-primary" asp-action="PetForm">Yeni dost ekle</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="catalog-toolbar" data-filter-controls hidden>
+            <div class="catalog-field"><label for="pet-search">Hayvan adı</label><input id="pet-search" class="form-control" type="search" autocomplete="off" placeholder="Ada göre ara" data-catalog-search /></div>
+            <div class="catalog-field"><label for="species-filter">Tür</label><select id="species-filter" class="form-select" data-catalog-select><option value="">Tüm türler</option>@foreach (var type in species) { <option value="@type">@type</option> }</select></div>
+            <p class="catalog-count" role="status"><span data-catalog-count>@Model.Pets.Count</span> evcil hayvan</p>
+        </div>
+        <div class="catalog-grid">
+            @foreach (var pet in Model.Pets)
+            {
+                <article class="catalog-card" data-catalog-card data-name="@pet.Name" data-filter-value="@pet.Species">
+                    <header class="catalog-card-head">
+                        <span class="catalog-icon"><img src="~/assets/icons/paw-print.svg" width="24" height="24" alt="" /></span>
+                        <div><h2>@pet.Name</h2><p>@pet.Species · @pet.Breed</p></div>
+                    </header>
+                    <dl class="catalog-facts"><div><dt>Yaş</dt><dd>@CatalogText.Age(pet.BirthDate, Model.Today)</dd></div><div><dt>Kilo</dt><dd>@pet.Weight.ToString("0.##", CatalogText.Turkish) kg</dd></div></dl>
+                    <div class="catalog-actions">
+                        <a class="btn btn-primary" asp-action="PetDetails" asp-route-id="@pet.Id">Sağlık dosyasını aç</a>
+                        @if (Model.CanManage)
+                        {
+                            <a class="btn btn-outline-primary" asp-action="PetForm" asp-route-id="@pet.Id">Düzenle</a>
+                            <button class="btn btn-outline-danger" type="button" hidden data-delete-url="@Url.Action("DeletePet", new { id = pet.Id })" data-delete-title="@pet.Name silinsin mi?">Sil</button>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+        <p class="catalog-empty" data-catalog-no-results hidden>Filtrelere uygun evcil hayvan bulunamadı.</p>
+    }
+    @if (Model.CanManage && Model.Pets.Count > 0)
+    {
+        @await Html.PartialAsync("_CatalogDeleteDialog", "Evcil hayvanın kaydı ve aşı bilgileri kaldırılır. Bu işlem geri alınamaz.")
+    }
+</div>
+@section Scripts { <script src="~/js/catalog.js" asp-append-version="true" defer></script> }

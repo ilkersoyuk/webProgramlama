@@ -1,0 +1,47 @@
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@model FormPage
+@{ ViewData["Title"]=Model.Title;var isAppointment=Model.Input is AppointmentInput; }
+@if (isAppointment)
+{
+    <partial name="_AppointmentForm" model="Model" />
+}
+else
+{
+<div class="page-head"><div><div class="eyebrow">KAYIT İŞLEMLERİ</div><h1>@Model.Title</h1><p>@Model.Subtitle</p></div><a class="btn btn-outline-primary" href="@Model.Back">← Listeye dön</a></div>
+<div class="form-grid"><form class="form-panel" method="post" action="@Model.Action" id="record-form">@Html.AntiForgeryToken()<div asp-validation-summary="All"></div><div class="form-fields">
+@foreach(var prop in Model.Input.GetType().GetProperties()){
+ var name=prop.Name;var label=prop.GetCustomAttributes(typeof(DisplayAttribute),true).Cast<DisplayAttribute>().FirstOrDefault()?.Name??name;var value=prop.GetValue(Model.Input);var required=prop.GetCustomAttributes(typeof(RequiredAttribute),true).Any()||prop.PropertyType.IsValueType&&Nullable.GetUnderlyingType(prop.PropertyType)==null;var range=prop.GetCustomAttributes(typeof(RangeAttribute),true).Cast<RangeAttribute>().FirstOrDefault();var length=prop.GetCustomAttributes(typeof(StringLengthAttribute),true).Cast<StringLengthAttribute>().FirstOrDefault();
+ var text=value switch{DateOnly d=>d.ToString("yyyy-MM-dd"),DateTime d=>d.ToString("yyyy-MM-ddTHH:mm"),decimal d=>d.ToString(CultureInfo.InvariantCulture),_=>value?.ToString()??""};var type=prop.PropertyType==typeof(DateOnly)||prop.PropertyType==typeof(DateOnly?)?"date":prop.PropertyType==typeof(DateTime)?"datetime-local":prop.PropertyType==typeof(decimal)||prop.PropertyType==typeof(int)?"number":name=="Email"?"email":name=="Open"||name=="Close"?"time":"text";
+ var attributes = new Dictionary<string,object> { ["id"]=name,["class"]="form-control",["type"]=type,["data-val"]="true" };
+ if(required) attributes["data-val-required"]=label+" alanı zorunludur.";
+ if(range!=null){attributes["data-val-range"]="Değer izin verilen aralıkta olmalıdır.";attributes["data-val-range-min"]=range.Minimum;attributes["data-val-range-max"]=range.Maximum;}
+ if(length!=null){attributes["data-val-length"]="En fazla "+length.MaximumLength+" karakter girin.";attributes["data-val-length-max"]=length.MaximumLength;attributes["maxlength"]=length.MaximumLength;}
+ if(type=="email")attributes["data-val-email"]="Geçerli bir e-posta girin.";
+ if(type=="number")attributes["step"]="0.01";
+ if(type=="datetime-local")attributes["step"]="600";
+ if(name=="BirthDate"||name=="GivenDate")attributes["max"]=DateTime.Today.ToString("yyyy-MM-dd");
+ var pattern=prop.GetCustomAttributes(typeof(RegularExpressionAttribute),true).Cast<RegularExpressionAttribute>().FirstOrDefault();
+ if(pattern!=null){attributes["data-val-regex"]="Geçerli bir saat girin (SS:dd).";attributes["data-val-regex-pattern"]=pattern.Pattern;}
+ <div class="@(name=="Description"||name=="ServiceIds"?"wide-field":"")"><label class="form-label" for="@name">@label @if(required){<span style="color:#657178">*</span>}</label>
+ @if(Model.Options.TryGetValue(name,out var opts)){
+  attributes["class"]="form-select";attributes.Remove("type");
+  foreach(var opt in opts){opt.Selected=value is int[] arr?arr.Contains(int.Parse(opt.Value)):text==opt.Value;}
+  if(name=="ServiceIds"){@Html.ListBox(name,opts,attributes)}
+  else{@Html.DropDownList(name,opts,name=="VeterinarianId"&&Model.Input is HourInput?"Klinik (hekim seçilmedi)":"Seçiniz",attributes)}
+ }
+ else{@Html.TextBox(name,text,attributes)}
+ @Html.ValidationMessage(name,null,new{@class="field-validation-error"})
+ </div>
+}
+</div>
+
+<div class="form-actions"><a class="btn btn-outline-primary" href="@Model.Back">Vazgeç</a><button type="submit" class="btn btn-primary">✓ Kaydet</button></div></form><aside class="form-note"><h3>Kayıt hakkında</h3><p>@(Model.Hint??"Sağlık kayıtlarını güncel tutmak için bilgileri kontrol ederek kaydedin.")</p><ul><li>Yıldızlı alanların doldurulması zorunludur.</li><li>Değişiklikler Kaydet düğmesiyle uygulanır.</li><li>Vazgeç ile değişiklik yapmadan listeye dönebilirsiniz.</li></ul></aside></div>
+}
+@section Scripts {
+    @if (isAppointment) { <script src="~/js/appointments.js" asp-append-version="true"></script> }
+    @if (Model.Input is PetInput) { <script src="~/js/pet-choices.js" asp-append-version="true"></script> }
+}
+@section Styles {
+    @if (isAppointment) { <link rel="stylesheet" href="~/css/appointments.css" asp-append-version="true" /> }
+}

@@ -1,0 +1,12 @@
+@model string
+<dialog class="catalog-dialog" aria-labelledby="catalog-delete-title" aria-describedby="catalog-delete-description" data-delete-dialog>
+    <h2 id="catalog-delete-title"></h2>
+    <p id="catalog-delete-description">@Model</p>
+    <form method="post" data-delete-form>
+        @Html.AntiForgeryToken()
+        <div class="catalog-actions">
+            <button class="btn btn-outline-primary" type="button" data-delete-cancel autofocus>Vazgeç</button>
+            <button class="btn btn-danger" type="submit">Sil</button>
+        </div>
+    </form>
+</dialog>

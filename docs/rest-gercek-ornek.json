@@ -1,0 +1,23 @@
+{
+  "method": "GET",
+  "path": "/api/vaccines?name=Pamuk",
+  "status": 200,
+  "body": [
+    {
+      "id": 1,
+      "petId": 1,
+      "petName": "Pamuk",
+      "name": "Karma aşı",
+      "givenDate": "2026-01-12",
+      "nextDose": "2026-12-26"
+    },
+    {
+      "id": 2,
+      "petId": 1,
+      "petName": "Pamuk",
+      "name": "Kuduz",
+      "givenDate": "2026-06-12",
+      "nextDose": "2027-06-12"
+    }
+  ]
+}

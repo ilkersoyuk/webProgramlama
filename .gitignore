@@ -1,0 +1,10 @@
+bin/
+obj/
+.tools/
+.vs/
+backups/
+__pycache__/
+App_Data/*.db
+App_Data/*.db-*
+*.zip
+*.user

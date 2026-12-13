@@ -1,0 +1,55 @@
+@model DashboardPage
+@{
+    ViewData["Title"] = "Genel bakış";
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var today = DateOnly.FromDateTime(Model.LocalNow);
+    var upcoming = Model.UpcomingAppointments;
+    var vaccines = Model.Vaccines.Where(x => x.NextDose >= today).OrderBy(x => x.NextDose).ToList();
+    var vet = User.IsInRole("Veteriner") && !User.IsInRole("Admin");
+    string DateLabel(DateOnly date) => date == today ? "Bugün" : date == today.AddDays(1) ? "Yarın" : date.ToString("d MMMM yyyy", tr);
+}
+<div class="page-head dashboard-heading"><div><h1>Genel bakış</h1><p>@(vet ? "Takip ettiğiniz hastaların randevuları ve aşıları." : "Randevuları ve sağlık kayıtlarını tek yerden takip edin.")</p></div>
+@if (Model.Pets.Count > 0) {
+    <div class="dashboard-filter"><label class="form-label" for="dashboard-pet">Hayvana göre filtrele</label><select class="form-select" id="dashboard-pet" aria-controls="dashboard-next dashboard-appointments dashboard-vaccines"><option value="">Tüm hayvanlar</option>@foreach (var pet in Model.Pets.OrderBy(x => x.Name, StringComparer.Create(tr, true))) { <option value="@pet.Id">@pet.Name</option> }</select></div>
+}
+</div>
+<section class="panel dashboard-next" id="dashboard-next" aria-labelledby="next-heading">
+    <div class="panel-head"><h2 id="next-heading">Sıradaki randevu</h2><img class="dashboard-icon" src="~/assets/icons/calendar-days.svg" alt="" width="24" height="24"></div>
+    <div class="dashboard-next-body" aria-live="polite">
+    @for (var i = 0; i < upcoming.Count; i++) {
+        var a = upcoming[i];
+        <div class="next-record" data-dashboard-record data-pet="@a.PetId" hidden="@(i != 0)">
+            <div><span class="date-flag">@DateLabel(DateOnly.FromDateTime(a.StartsAt)) · @a.StartsAt.ToString("HH:mm")</span><h3>@a.PetName · @a.ServiceName</h3><p>@a.VeterinarianName · @a.StartsAt.ToString("d MMMM yyyy", tr)</p></div>
+            <a asp-action="AppointmentDetails" asp-route-id="@a.Id" class="btn btn-outline-primary">Detayı görüntüle</a>
+        </div>
+    }
+    <div class="next-record" data-dashboard-empty hidden="@(upcoming.Count > 0)"><div><strong>Yaklaşan randevu yok.</strong><p>@(vet ? "Mevcut kayıtları randevu listesinde görebilirsiniz." : "Yeni bir kontrol için uygun bir gün ve saat seçin.")</p></div><a class="btn btn-primary" asp-action="@(vet ? "Appointments" : "AppointmentForm")">@(vet ? "Randevulara git" : "Randevu oluştur")</a></div>
+    </div>
+</section>
+<div class="dashboard-records">
+    <section class="panel" id="dashboard-appointments" aria-labelledby="appointments-heading">
+        <div class="panel-head"><h2 id="appointments-heading">Yaklaşan randevular <span class="record-count" data-dashboard-count>@upcoming.Count</span></h2><a asp-action="Appointments">Tüm randevular →</a></div>
+        <div class="panel-body"><ul class="dashboard-list">
+            @foreach (var a in upcoming) {
+                <li data-dashboard-record data-pet="@a.PetId"><div><span class="date-flag">@DateLabel(DateOnly.FromDateTime(a.StartsAt)) · @a.StartsAt.ToString("HH:mm")</span><a class="record-link" asp-action="AppointmentDetails" asp-route-id="@a.Id">@a.PetName · @a.ServiceName</a><small>@a.VeterinarianName</small></div><span class="pill @a.Status">@(a.Status == "Onaylandi" ? "Onaylandı" : a.Status)</span></li>
+            }
+        </ul><p class="empty-note" data-dashboard-empty hidden="@(upcoming.Count > 0)">Bu seçim için yaklaşan randevu yok.</p></div>
+    </section>
+    <section class="panel" id="dashboard-vaccines" aria-labelledby="vaccines-heading">
+        <div class="panel-head"><h2 id="vaccines-heading">Yaklaşan aşılar <span class="record-count" data-dashboard-count>@vaccines.Count</span></h2><a asp-action="Vaccines">Aşı takvimi →</a></div>
+        <div class="panel-body"><ul class="dashboard-list">
+            @foreach (var v in vaccines) {
+                <li data-dashboard-record data-pet="@v.PetId"><div><span class="date-flag">@DateLabel(v.NextDose!.Value)</span><strong>@v.Name</strong><small>@v.PetName</small></div></li>
+            }
+        </ul><p class="empty-note" data-dashboard-empty hidden="@(vaccines.Count > 0)">Planlanan aşı dozu bulunmuyor.</p></div>
+    </section>
+</div>
+<div class="dashboard-records">
+    <section class="panel"><div class="panel-head"><h2>@(vet ? "Hasta dosyaları" : "Evcil hayvanlarım")</h2><a asp-action="Pets">Tüm kayıtlar →</a></div><div class="panel-body pet-list">
+        @foreach (var pet in Model.Pets.Take(3)) {
+            <a class="pet-row" asp-action="PetDetails" asp-route-id="@pet.Id"><span class="pet-initial"><img src="~/assets/icons/paw-print.svg" alt="" width="20" height="20"></span><div><strong>@pet.Name</strong><small>@pet.Species · @pet.Breed</small></div><span class="pet-weight">@pet.Weight.ToString("N1", tr) kg</span><span class="pet-open" aria-hidden="true">→</span></a>
+        }
+        @if (Model.Pets.Count == 0) { <p class="empty-note">Henüz hayvan kaydı bulunmuyor.</p> }
+    </div></section>
+    <section class="panel"><div class="panel-head"><h2>@Model.Clinic.Name</h2><a asp-action="Vets">Veteriner hekimler →</a></div><div class="panel-body"><p>@Model.Clinic.Address<br>@Model.Clinic.Phone</p></div></section>
+</div>

@@ -1,0 +1,13 @@
+@model LoginInput
+@{ ViewData["Title"] = "Giriş yap"; }
+<div class="auth-shell login-shell">
+<section class="auth-form"><h1>Giriş yap</h1><p class="intro">E-posta adresiniz ve şifrenizle devam edin.</p>
+<form method="post" asp-action="Login" id="login-form"><div asp-validation-summary="ModelOnly" role="alert"></div>
+<div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" placeholder="ornek@eposta.com" autocomplete="username" aria-describedby="email-error"><span asp-validation-for="Email" id="email-error" aria-live="polite"></span></div>
+<div class="mb-3"><label asp-for="Password" class="form-label"></label><div class="login-password"><input asp-for="Password" class="form-control" placeholder="Şifrenizi girin" autocomplete="current-password" aria-describedby="password-error caps-lock"><button type="button" id="password-visibility" aria-controls="Password" aria-label="Şifreyi göster" hidden><img src="~/assets/icons/eye.svg" data-open="@Url.Content("~/assets/icons/eye.svg")" data-closed="@Url.Content("~/assets/icons/eye-off.svg")" width="20" height="20" alt=""></button></div><span asp-validation-for="Password" id="password-error" aria-live="polite"></span><small id="caps-lock" role="status" hidden>Caps Lock açık.</small></div>
+<button class="btn btn-primary" type="submit" id="login-submit">Giriş yap <span aria-hidden="true">→</span></button></form>
+<div class="auth-bottom">Henüz hesabınız yok mu? <a asp-action="Register">Üye olun</a></div>
+<div class="auth-info demo-line"><span>Ödev sunumu için demo:</span> <code>uye@patitakip.local</code> <span aria-hidden="true">·</span> <code>Pati123!</code></div>
+</section>
+<section class="auth-art" aria-label="PatiTakip hakkında"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">+</span><span>Pati<span class="brand-light">Takip</span><small>VETERİNER KLİNİK SİSTEMİ</small></span></a><div class="auth-story"><h2>Sağlık kayıtları,<br> tek bir yerde.</h2><p>Randevuları, aşıları ve muayene geçmişini tek hesaptan takip edin.</p><div class="auth-topics"><span><img src="~/assets/icons/calendar-days.svg" width="20" height="20" alt=""><b>Randevu planlama</b></span><span><img src="~/assets/icons/syringe.svg" width="20" height="20" alt=""><b>Aşı takvimi</b></span><span><img src="~/assets/icons/file-text.svg" width="20" height="20" alt=""><b>Muayene geçmişi</b></span></div></div></section>
+</div>

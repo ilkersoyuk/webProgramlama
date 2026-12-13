@@ -1,0 +1,339 @@
+← YANIT · HTTP 200
+{
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "[{\"id\":1,\"petId\":1,\"petName\":\"Pamuk\",\"name\":\"Karma a\\u015F\\u0131\",\"givenDate\":\"2026-01-13\",\"nextDose\":\"2026-12-27\"},{\"id\":2,\"petId\":1,\"petName\":\"Pamuk\",\"name\":\"Kuduz\",\"givenDate\":\"2026-06-13\",\"nextDose\":\"2027-06-13\"}]"
+      }
+    ]
+  },
+  "id": 7,
+  "jsonrpc": "2.0"
+}
+
+→ İSTEK · tools/call
+{
+  "jsonrpc": "2.0",
+  "id": 7,
+  "method": "tools/call",
+  "params": {
+    "name": "asi_takvimi",
+    "arguments": {
+      "hayvanAdi": "Pamuk"
+    }
+  }
+}
+
+← YANIT · HTTP 200
+{
+  "result": {
+    "tools": [
+      {
+        "name": "hayvanlarim",
+        "description": "Erişiminiz olan evcil hayvanları adı, türü ve kimlik numarasıyla listeler. randevu_olustur için gereken hayvanId buradan alınır.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "hizmetler",
+        "description": "Klinik hizmetlerini süre, ücret ve kimlik numarasıyla listeler. uygun_saatler ve randevu_olustur için gereken hizmetId buradan alınır.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "uygun_saatler",
+        "description": "Seçilen hizmet için klinik yerel saatinde uygun hekim ve saatleri getirir.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "hizmetId": {
+              "description": "Hizmet kimliği",
+              "type": "integer"
+            },
+            "tarih": {
+              "description": "yyyy-MM-dd biçiminde tarih",
+              "type": "string"
+            }
+          },
+          "required": [
+            "hizmetId",
+            "tarih"
+          ]
+        }
+      },
+      {
+        "name": "asi_takvimi",
+        "description": "Yalnızca erişiminiz olan evcil hayvanın geçmiş aşılarını ve sonraki dozlarını getirir.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "hayvanAdi": {
+              "description": "Evcil hayvanın tam adı",
+              "type": "string"
+            }
+          },
+          "required": [
+            "hayvanAdi"
+          ]
+        }
+      },
+      {
+        "name": "randevu_olustur",
+        "description": "Kendi hayvanınız için çakışma ve çalışma saatlerini denetleyip Bekliyor durumunda randevu oluşturur.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "hayvanId": {
+              "type": "integer"
+            },
+            "hizmetId": {
+              "type": "integer"
+            },
+            "veterinerId": {
+              "type": "integer"
+            },
+            "tarihSaat": {
+              "description": "Klinik yerel saati: yyyy-MM-ddTHH:mm:ss, saat dilimi eki kullanmayın.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "hayvanId",
+            "hizmetId",
+            "veterinerId",
+            "tarihSaat"
+          ]
+        }
+      }
+    ]
+  },
+  "id": 6,
+  "jsonrpc": "2.0"
+}
+
+→ İSTEK · tools/list
+{
+  "jsonrpc": "2.0",
+  "id": 6,
+  "method": "tools/list",
+  "params": {}
+}
+
+← YANIT · HTTP 200
+{
+  "result": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {
+      "logging": {},
+      "tools": {}
+    },
+    "serverInfo": {
+      "name": "PatiTakip",
+      "version": "1.0.0.0"
+    }
+  },
+  "id": 5,
+  "jsonrpc": "2.0"
+}
+
+→ İSTEK · initialize
+{
+  "jsonrpc": "2.0",
+  "id": 5,
+  "method": "initialize",
+  "params": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {},
+    "clientInfo": {
+      "name": "PatiTakip Tarayıcı İstemcisi",
+      "version": "1.0.0"
+    }
+  }
+}
+
+← YANIT · HTTP 200
+{
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "[{\"id\":1,\"name\":\"Genel muayene\",\"durationMinutes\":30,\"price\":850.0,\"description\":\"Dostunuzun genel sa\\u011Fl\\u0131k de\\u011Ferlendirmesi ve koruyucu bak\\u0131m dan\\u0131\\u015Fmanl\\u0131\\u011F\\u0131.\"},{\"id\":2,\"name\":\"A\\u015F\\u0131 uygulamas\\u0131\",\"durationMinutes\":20,\"price\":650.0,\"description\":\"Ya\\u015F\\u0131na ve ihtiyac\\u0131na uygun koruyucu a\\u015F\\u0131 uygulamas\\u0131.\"},{\"id\":3,\"name\":\"Cerrahi dan\\u0131\\u015Fmanl\\u0131k\",\"durationMinutes\":60,\"price\":1800.0,\"description\":\"Operasyon \\u00F6ncesi de\\u011Ferlendirme ve tedavi planlamas\\u0131.\"},{\"id\":4,\"name\":\"Di\\u015F ve a\\u011F\\u0131z bak\\u0131m\\u0131\",\"durationMinutes\":40,\"price\":1200.0,\"description\":\"A\\u011F\\u0131z sa\\u011Fl\\u0131\\u011F\\u0131 kontrol\\u00FC ve di\\u015F bak\\u0131m\\u0131.\"}]"
+      }
+    ]
+  },
+  "id": 4,
+  "jsonrpc": "2.0"
+}
+
+→ İSTEK · tools/call
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "hizmetler",
+    "arguments": {}
+  }
+}
+
+← YANIT · HTTP 200
+{
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "[{\"id\":1,\"name\":\"Pamuk\",\"species\":\"Kedi\",\"breed\":\"British Shorthair\",\"birthDate\":\"2023-12-13\",\"weight\":4.6},{\"id\":2,\"name\":\"Zeytin\",\"species\":\"K\\u00F6pek\",\"breed\":\"Golden Retriever\",\"birthDate\":\"2024-12-13\",\"weight\":24.8}]"
+      }
+    ]
+  },
+  "id": 3,
+  "jsonrpc": "2.0"
+}
+
+→ İSTEK · tools/call
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "tools/call",
+  "params": {
+    "name": "hayvanlarim",
+    "arguments": {}
+  }
+}
+
+← YANIT · HTTP 200
+{
+  "result": {
+    "tools": [
+      {
+        "name": "hayvanlarim",
+        "description": "Erişiminiz olan evcil hayvanları adı, türü ve kimlik numarasıyla listeler. randevu_olustur için gereken hayvanId buradan alınır.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "hizmetler",
+        "description": "Klinik hizmetlerini süre, ücret ve kimlik numarasıyla listeler. uygun_saatler ve randevu_olustur için gereken hizmetId buradan alınır.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "uygun_saatler",
+        "description": "Seçilen hizmet için klinik yerel saatinde uygun hekim ve saatleri getirir.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "hizmetId": {
+              "description": "Hizmet kimliği",
+              "type": "integer"
+            },
+            "tarih": {
+              "description": "yyyy-MM-dd biçiminde tarih",
+              "type": "string"
+            }
+          },
+          "required": [
+            "hizmetId",
+            "tarih"
+          ]
+        }
+      },
+      {
+        "name": "asi_takvimi",
+        "description": "Yalnızca erişiminiz olan evcil hayvanın geçmiş aşılarını ve sonraki dozlarını getirir.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "hayvanAdi": {
+              "description": "Evcil hayvanın tam adı",
+              "type": "string"
+            }
+          },
+          "required": [
+            "hayvanAdi"
+          ]
+        }
+      },
+      {
+        "name": "randevu_olustur",
+        "description": "Kendi hayvanınız için çakışma ve çalışma saatlerini denetleyip Bekliyor durumunda randevu oluşturur.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "hayvanId": {
+              "type": "integer"
+            },
+            "hizmetId": {
+              "type": "integer"
+            },
+            "veterinerId": {
+              "type": "integer"
+            },
+            "tarihSaat": {
+              "description": "Klinik yerel saati: yyyy-MM-ddTHH:mm:ss, saat dilimi eki kullanmayın.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "hayvanId",
+            "hizmetId",
+            "veterinerId",
+            "tarihSaat"
+          ]
+        }
+      }
+    ]
+  },
+  "id": 2,
+  "jsonrpc": "2.0"
+}
+
+→ İSTEK · tools/list
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/list",
+  "params": {}
+}
+
+← YANIT · HTTP 200
+{
+  "result": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {
+      "logging": {},
+      "tools": {}
+    },
+    "serverInfo": {
+      "name": "PatiTakip",
+      "version": "1.0.0.0"
+    }
+  },
+  "id": 1,
+  "jsonrpc": "2.0"
+}
+
+→ İSTEK · initialize
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {},
+    "clientInfo": {
+      "name": "PatiTakip Tarayıcı İstemcisi",
+      "version": "1.0.0"
+    }
+  }
+}
+

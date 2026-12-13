@@ -1,0 +1,102 @@
+2026-2027 GÜZ DÖNEMİ
+WEB PROGRAMLAMA DERSİ PROJE ÖDEVİ
+Dr. Öğr. Üyesi Can Yüzkollar
+Öğr. Gör. Dr. Ahmet Şanslı
+Dr. Öğr. Üyesi Baran Kaynak
+Projeden İstenenler
+Projenin amacı, Web Programlama dersinde teorik ve pratik olarak öğrenilen bilgilerin, gerçek bir probleme uygulanarak bu probleme çözüm üreten bir web projesi geliştirilmesidir.
+Proje Hakkında Kısa Açıklama
+Bu projede, ASP.NET Core MVC kullanarak bir Veteriner Kliniği Randevu ve Hasta Takip Sistemi geliştirilmesi hedeflenmektedir. Sistem; veteriner kliniklerinin sunduğu hizmetleri, veteriner hekimlerin uzmanlık alanlarını, evcil hayvanların muayene ve aşı geçmişini ve hayvan sahiplerinin randevularını yönetebilecek nitelikte olacaktır. Uygulama ayrıca, kendi işlevlerini bir yapay zekâ asistanının çağırabileceği araçlar olarak sunan bir MCP (Model Context Protocol) sunucusu içerecektir. Böylece hayvan sahibi bir yapay zekâ asistanına “Pamuk’un bir sonraki aşısı ne zaman?” diye sorduğunda asistan cevabı doğrudan bu uygulamadan alabilecektir.
+Proje Konsepti ve Gereksinimler
+1. Klinik Tanımlamaları
+Uygulamada farklı veteriner klinikleri yetki çerçevesinde tanımlanabilir. (Tek bir klinik üzerinde yapılacak uygulamalar da kabul edilecektir.)
+Her kliniğin çalışma saatleri ve sunduğu hizmetler (muayene, aşı, kısırlaştırma, diş temizliği, tıraş ve bakım vb.), bu hizmetlerin süre ve ücretleri detaylı olarak tanımlanabilecektir.
+2. Veteriner Hekim Yönetimi
+Klinikte görev yapan veteriner hekimler sisteme tanımlanabilecektir.
+Her hekimin uzmanlık alanları (küçük hayvan, egzotik hayvan, cerrahi, dermatoloji vb.) ve verebildiği hizmetler belirtilebilecektir.
+Hekimlerin müsaitlik saatleri tanımlanarak, hayvan sahipleri yalnızca bu zaman aralıklarına randevu alabilecektir.
+3. Hayvan Sahibi ve Evcil Hayvan
+Hayvan sahipleri sisteme üye olabilecek ve birden fazla evcil hayvan kaydedebilecektir.
+Her evcil hayvanın türü, ırkı, doğum tarihi ve kilosu tutulacaktır. (İsteğe bağlı olarak fotoğraf yüklenebilir.)
+Her evcil hayvanın aşı kayıtları (aşı adı, yapıldığı tarih, bir sonraki doz tarihi) tutulacaktır.
+Tamamlanan her randevu için hekim bir muayene notu girebilecektir.
+4. Randevu Sistemi
+Hayvan sahipleri; evcil hayvanını, hizmeti ve uygun hekimi seçerek sistem üzerinden randevu alabilecektir.
+Randevu saati, hekimin müsaitliği ve önceki randevular dikkate alınarak uygun değilse sistem kullanıcıyı uyarmalıdır. (Hizmet süresi çakışma hesabına dahil edilmelidir.)
+Randevu detayları (hizmet, süre, ücret, hekim, evcil hayvan, tarih/saat) sistemde saklanacaktır.
+Randevu onay mekanizması bulunmalıdır. (Randevu “Bekliyor” durumunda oluşur; Admin veya ilgili veteriner onaylar ya da reddeder.)
+5. Raporlama - REST API Kullanımı
+Projenin en az bir bölümünde, REST API kullanılarak veritabanı ile iletişim sağlanacaktır.
+API üzerinden LINQ sorguları ile filtreleme en az bir modülde gerçekleştirilmelidir. Örneğin:
+Tüm veteriner hekimleri listeleme
+Belirli bir tarihte, seçilen hizmet için uygun hekimleri getirme
+Bir evcil hayvanın aşı geçmişini ve yaklaşan aşılarını getirme
+Hizmet türüne göre randevu sayısı ve ciro raporu
+API, entity yerine DTO döndürmeli ve doğru HTTP durum kodlarını (200, 201, 400, 404 vb.) kullanmalıdır.
+6. Yapay Zekâ Entegrasyonu - MCP (Model Context Protocol)
+Uygulama, bir yapay zekâ asistanının (Claude Desktop, VS Code vb.) çağırabileceği bir MCP sunucusu içermelidir.
+MCP sunucusu en az üç araç sunmalıdır; en az biri veri yazan bir araç olmalıdır. Örneğin:
+uygun_saatler(hizmetId, tarih): o gün boş olan hekim ve saatleri listeler
+asi_takvimi(hayvanAdi): evcil hayvanın geçmiş ve yaklaşan aşılarını döner
+randevu_olustur(...): “Bekliyor” durumunda randevu oluşturur; çakışma varsa nedenini açıklar
+MCP araçları, MVC sayfaları ve REST API ile aynı servis katmanını kullanmalıdır (iş kuralları tek yerde yazılmalıdır).
+MCP ucu yetkilendirme ile korunmalı ve araçlar yalnızca ilgili kullanıcının verisini döndürmelidir.
+(C# için resmî ModelContextProtocol.AspNetCore paketi kullanılabilir. Ücretli bir yapay zekâ API aboneliği gerekmez; test için MCP Inspector kullanılabilir.)
+Projede Kullanılacak Teknolojiler
+ASP.NET Core MVC (.NET 10 LTS)
+C#
+SQL Server / PostgreSQL / SQLite
+Entity Framework Core (Code First, Migration), LINQ
+ASP.NET Core Identity
+ModelContextProtocol.AspNetCore (MCP C# SDK)
+Bootstrap 5 (tema tasarımı için)
+HTML5, CSS3, JavaScript, jQuery
+Projeden Beklenenler
+Uygulamada Front-End bulunmalıdır.
+Tüm temel varlıklar için (Hizmet, Veteriner, Evcil Hayvan, Aşı Kaydı, Randevu; birden fazla klinik tanımlanıyorsa Klinik) CRUD (Create, Read, Update, Delete) işlemleri tam olarak uygulanmalıdır.
+Validation hem istemci hem sunucu tarafında kullanılmalıdır.
+Admin paneli olmalıdır.
+Kullanıcı kayıt/üye olma sayfası bulunmalıdır.
+Rol bazlı yetkilendirme olmalıdır. (Sistemde en az üç rol olmalıdır)
+Admin: ogrencinumarasi@sakarya.edu.tr / Şifre: sau
+Veteriner (kendi randevularını onaylar veya reddeder, muayene notu girer)
+Üye (hayvan sahibi)
+Authorization doğru bir şekilde uygulanmalıdır. (Bir üye, adres çubuğunda id değiştirerek başka bir üyenin hayvanını veya randevusunu görememelidir.)
+Projede, veritabanındaki uygun verilerden LINQ sorgularını kullanan en az bir API hizmeti sunulmalıdır.
+Projede, en az üç araç sunan bir MCP sunucusu bulunmalıdır.
+Projenin Değerlendirilmesi
+Proje bireysel veya en fazla 2 kişilik grup halinde yapılabilir.
+Farklı ders gruplarından öğrenciler aynı grupta yer alamazlar.
+Kopya veya benzer projeler tespit edilirse, tüm proje sahiplerine DZ notu verilecektir.
+Son hafta her öğrenci yüz yüze olarak proje sunumu yapacaktır.
+Sunuma katılmayan veya projeyi yüklemeyen öğrenciler puan alamayacaktır.
+Grup üyeleri proje hakkında sorulan sorulara verdikleri cevaplara göre farklı puanlar alabilir.
+Sunumda açıklanamayan kod puan almaz.
+GitHub Kullanımı
+Her grup veya birey, GitHub üzerinde herkese açık bir proje oluşturmalıdır.
+İlk commit’te proje hakkında kısa bir açıklama (README.md) bulunmalıdır.
+Proje geliştikçe, düzenli olarak commit yapılmalıdır.
+En az 10 farklı günde 10 farklı commit bulunmayan projelere bu kısımdan puan verilmeyecektir.
+2 kişilik projelerde commit dağılımı orantılı olmalıdır. (Toplam 20 commit)
+Bağlantı dizesi parolaları ve API anahtarları depoya konmamalıdır.
+Projenin Teslimi
+Proje son teslim tarihi SABİS’te ödev bölümünde belirtilmiştir. Süre kesinlikle uzatılmayacaktır.
+Proje raporu, GitHub deposunun kök dizinindeki README.md dosyası olarak hazırlanmalıdır. Ayrı bir rapor dosyası istenmemektedir.
+README.md dosyasının en başında şu bilgiler yer almalıdır:
+Proje başlığı
+Öğrenci numarası, adı soyadı
+Ders grubu
+GitHub bağlantısı
+Rapor:
+Projeyi tanıtmalı
+Veritabanı modelini (ER diyagramı) anlatmalı
+Ekran görüntülerini içermeli
+REST API uçlarını ve örnek bir istek/cevabı göstermeli
+MCP araçlarını ve bir MCP istemcisinden çağrılmalarının ekran görüntüsünü içermelidir.
+SABİS’e yalnızca bir .txt dosyası yüklenecektir; başka bir dosya yüklenmeyecektir. (Tüm grup üyeleri kendi dosyasını yüklemelidir.) Dosya üç satırdan oluşmalıdır:
+1. satır: Öğrenci numarası
+2. satır: Adı soyadı
+3. satır: GitHub deposunun adresi
+Proje kodları, rapor (README.md) dahil her şey GitHub deposunda bulunmalıdır.
+Son yükleme tarihinden sonra GitHub deposunda değişiklik yapılmamalıdır.
+NOT: SABİS’e yüklenen .txt dosyası ve GitHub bağlantısı sonradan kontrol edilmelidir.

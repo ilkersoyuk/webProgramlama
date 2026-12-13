@@ -1,0 +1,30 @@
+@inject Microsoft.AspNetCore.Identity.UserManager<PatiTakip.Models.AppUser> Users
+@{ var signed=User.Identity?.IsAuthenticated==true; var action=ViewContext.RouteData.Values["action"]?.ToString(); var role=User.IsInRole("Admin")?"Yönetici":User.IsInRole("Veteriner")?"Veteriner hekim":"Hayvan sahibi";
+    // Veteriner girişinde sol altta rol yerine hekimin adı görünür.
+    var vetName=signed&&User.IsInRole("Veteriner")?(await Users.GetUserAsync(User))?.FullName:null;
+    var accountTitle=string.IsNullOrWhiteSpace(vetName)?role:vetName;
+    var initial=(string.IsNullOrWhiteSpace(vetName)?User.Identity!.Name??"":vetName.Replace("Dr. ","")).FirstOrDefault().ToString().ToUpper(System.Globalization.CultureInfo.GetCultureInfo("tr-TR")); }
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="theme-color" content="#20382F"/><title>@ViewData["Title"] · PatiTakip</title><link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"/><link rel="stylesheet" href="~/css/pati.css" asp-append-version="true"/><link rel="stylesheet" href="~/css/portal.css" asp-append-version="true"/>
+@await RenderSectionAsync("Styles", required: false)</head>
+<body class="@(signed?"app-body":"auth-body")"><a class="skip-link" href="#main-content">İçeriğe geç</a>
+@if(signed){
+<aside class="sidebar"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">+</span><span>Pati<span class="brand-light">Takip</span><small>VETERİNER KLİNİK SİSTEMİ</small></span></a><button type="button" class="portal-menu-toggle" id="portal-menu-toggle" aria-controls="portal-menu" aria-expanded="false" hidden><img src="~/assets/icons/menu.svg" alt="" width="20" height="20"> Menü</button>
+<div id="portal-menu"><div class="nav-label">ÇALIŞMA ALANI</div>
+<nav aria-label="Ana menü">
+@foreach (var item in new[] { ("Index", "Genel bakış", "layout-dashboard"), ("Pets", User.IsInRole("Veteriner") ? "Hastalarım" : "Evcil hayvanlarım", "paw-print"), ("Appointments", "Randevular", "calendar-days"), ("Vaccines", "Aşı takvimi", "syringe"), ("Vets", "Veteriner hekimler", "stethoscope"), ("Services", "Hizmetler", "clipboard-list"), ("Mcp", "Klinik asistanı", "message-circle") }) {
+    var current = action == item.Item1 || item.Item1 == "Pets" && action is ("PetForm" or "PetDetails" or "SavePet") || item.Item1 == "Appointments" && action is ("AppointmentForm" or "AppointmentDetails" or "SaveAppointment") || item.Item1 == "Vaccines" && action is ("VaccineForm" or "SaveVaccine") || item.Item1 == "Vets" && action == "VetForm" || item.Item1 == "Services" && action == "ServiceForm";
+    <a class="nav-item @(current ? "active" : "")" aria-current="@(current ? "page" : null)" asp-controller="Portal" asp-action="@item.Item1"><img src="@Url.Content("~/assets/icons/" + item.Item3 + ".svg")" width="20" height="20" alt=""><span>@item.Item2</span></a>
+}
+</nav>
+@if (User.IsInRole("Admin")) {
+<nav aria-label="Yönetim"><div class="nav-label">YÖNETİM</div><a class="nav-item @(action == "Clinic" || action == "Hours" ? "active" : "")" asp-controller="Portal" asp-action="Clinic">Klinik &amp; saatler</a><a class="nav-item @(action == "Reports" ? "active" : "")" asp-controller="Portal" asp-action="Reports">Raporlar</a></nav>
+}
+<div class="sidebar-bottom"><div class="account"><span class="avatar" aria-hidden="true">@initial</span><div><strong>@accountTitle</strong><small title="@User.Identity!.Name">@User.Identity!.Name</small></div></div><form method="post" action="/Account/Logout">@Html.AntiForgeryToken()<button class="logout" type="submit">Güvenli çıkış ↗</button></form></div></div></aside>
+<div class="workspace"><header class="topbar"><span class="breadcrumb-label">@role paneli <span>/</span> <strong>@ViewData["Title"]</strong></span><div class="topbar-right"><span class="topbar-date">@DateTime.Today.ToString("dd MMMM yyyy, dddd",System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))</span><span class="role-label">PatiTakip</span></div></header><main class="main-content" id="main-content">
+@if(TempData["Success"] is string success){<div class="alert alert-success" role="status">@success</div>}@if(TempData["Error"] is string error){<div class="alert alert-danger" role="alert">@error</div>}
+@RenderBody()</main><footer class="app-footer"><span>© @DateTime.Now.Year PatiTakip</span><span>Veteriner kliniği · Randevu ve hasta takibi</span></footer></div>
+}else{<main class="auth-main" id="main-content">@RenderBody()</main>}
+<script src="~/lib/jquery/dist/jquery.min.js"></script><script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script><script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script><script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script><script>if(window.jQuery){$.extend($.validator.messages,{required:'Bu alan zorunludur.',email:'Geçerli bir e-posta girin.',number:'Geçerli bir sayı girin.',range:$.validator.format('{0} ile {1} arasında bir değer girin.'),maxlength:$.validator.format('En fazla {0} karakter girin.')});}</script>
+<script src="~/js/portal.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts",required:false)</body></html>
+

@@ -1,0 +1,19 @@
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "patitakip-anahtar",
+      "description": "PatiTakip erişim anahtarı (MCP-ANAHTAR-AL.cmd ile alınır)",
+      "password": true
+    }
+  ],
+  "servers": {
+    "patitakip": {
+      "type": "http",
+      "url": "http://localhost:5080/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:patitakip-anahtar}"
+      }
+    }
+  }
+}

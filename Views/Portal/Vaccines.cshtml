@@ -1,0 +1,96 @@
+@model VaccineCatalogPage
+@section Styles { <link rel="stylesheet" href="~/css/catalog.css" asp-append-version="true" /> }
+@{
+    ViewData["Title"] = "Aşı takvimi";
+    var upcoming = Model.Upcoming.ToList();
+    var dateFormat = "dd MMMM yyyy";
+}
+<div class="page-head">
+    <div><h1>Aşı takvimi</h1><p>Yaklaşan dozları ve tamamlanan aşıları takip edin.</p></div>
+    @if (Model.Records.Count > 0 || Model.PetId.HasValue)
+    {
+        <a class="btn btn-primary" asp-action="VaccineForm" asp-route-petId="@Model.PetId">Aşı kaydı ekle</a>
+    }
+</div>
+<div class="catalog">
+    @if (Model.Records.Count == 0 && !Model.PetId.HasValue)
+    {
+        <div class="catalog-empty">
+            <img src="~/assets/icons/syringe.svg" width="32" height="32" alt="" />
+            <h2>Henüz aşı kaydı eklenmedi</h2>
+            @if (Model.Pets.Count > 0)
+            {
+                <p>İlk aşıyı ekleyerek sağlık geçmişini ve sonraki dozu takip edin.</p>
+                <a class="btn btn-primary" asp-action="VaccineForm">Aşı kaydı ekle</a>
+            }
+            else if (!User.IsInRole("Veteriner") || User.IsInRole("Admin"))
+            {
+                <p>Aşı kaydı eklemek için önce bir evcil hayvan profili oluşturun.</p>
+                <a class="btn btn-primary" asp-action="PetForm">Yeni dost ekle</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="catalog-toolbar">
+            <form class="catalog-filter-form" method="get" asp-action="Vaccines">
+                @if (Model.Calendar) { <input type="hidden" name="gorunum" value="takvim" /><input type="hidden" name="ay" value="@Model.MonthKey" /> }
+                <div class="catalog-field">
+                    <label for="vaccine-pet">Evcil hayvan</label>
+                    <select id="vaccine-pet" name="petId" class="form-select">
+                        <option value="">Tüm evcil hayvanlar</option>
+                        @foreach (var pet in Model.Pets) { <option value="@pet.Id" selected="@(Model.PetId == pet.Id)">@pet.Name</option> }
+                    </select>
+                </div>
+                <button class="btn btn-outline-primary" type="submit">Uygula</button>
+            </form>
+            <nav class="catalog-segment" aria-label="Aşı görünümü">
+                <a asp-action="Vaccines" asp-route-petId="@Model.PetId" aria-current="@(Model.Calendar ? null : "page")">Liste</a>
+                <a asp-action="Vaccines" asp-route-petId="@Model.PetId" asp-route-gorunum="takvim" aria-current="@(Model.Calendar ? "page" : null)">Takvim</a>
+            </nav>
+        </div>
+        @if (Model.Records.Count == 0)
+        {
+            <p class="catalog-empty">Bu evcil hayvan için henüz aşı kaydı eklenmedi.</p>
+        }
+        else if (Model.Calendar)
+        {
+            @await Html.PartialAsync("_VaccineCalendar", Model)
+        }
+        else
+        {
+            <section class="catalog-history" aria-labelledby="upcoming-doses">
+                <header><h2 id="upcoming-doses">Yaklaşan dozlar</h2><p>@upcoming.Count planlanan doz</p></header>
+                @if (upcoming.Count == 0) { <p class="catalog-history-empty">Yaklaşan doz bulunmuyor.</p> }
+                else
+                {
+                    <ul>
+                        @foreach (var dose in upcoming)
+                        {
+                            var next = dose.NextDose.GetValueOrDefault();
+                            <li><div><h3>@dose.Name</h3><p>@dose.PetName</p></div><time class="catalog-date-tag" datetime="@next.ToString("yyyy-MM-dd")">@next.ToString(dateFormat, CatalogText.Turkish)</time></li>
+                        }
+                    </ul>
+                }
+            </section>
+            <section class="catalog-history" aria-labelledby="vaccine-history">
+                <header><h2 id="vaccine-history">Geçmiş aşılar</h2><p>@Model.Records.Count uygulama</p></header>
+                <ul>
+                    @foreach (var record in Model.History)
+                    {
+                        <li>
+                            <div><h3>@record.Name</h3><p>@record.PetName</p></div>
+                            <time datetime="@record.GivenDate.ToString("yyyy-MM-dd")">@record.GivenDate.ToString(dateFormat, CatalogText.Turkish)</time>
+                            <div class="catalog-actions">
+                                <a class="btn btn-outline-primary" asp-action="VaccineForm" asp-route-id="@record.Id">Düzenle</a>
+                                <button class="btn btn-outline-danger" type="button" hidden data-delete-url="@Url.Action("DeleteVaccine", new { id = record.Id })" data-delete-title="@record.PetName – @record.Name kaydı silinsin mi?">Sil</button>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </section>
+            @await Html.PartialAsync("_CatalogDeleteDialog", "Aşı kaydı ve planlanan sonraki doz kaldırılır. Bu işlem geri alınamaz.")
+        }
+    }
+</div>
+@section Scripts { <script src="~/js/catalog.js" asp-append-version="true" defer></script> }

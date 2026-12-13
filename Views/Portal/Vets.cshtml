@@ -1,0 +1,56 @@
+@model VetsCatalogPage
+@section Styles { <link rel="stylesheet" href="~/css/catalog.css" asp-append-version="true" /> }
+@{ ViewData["Title"] = "Veteriner hekimler"; }
+<div class="page-head">
+    <div><h1>Veteriner hekimler</h1><p>Ekibi tanıyın ve ihtiyacınıza uygun hekimi seçin.</p></div>
+    @if (Model.CanManage) { <a class="btn btn-primary" asp-action="VetForm">Hekim ekle</a> }
+</div>
+<div class="catalog" data-catalog-filter>
+    @if (Model.Vets.Count == 0) { <p class="catalog-empty">Henüz hekim profili eklenmedi.</p> }
+    else
+    {
+        <div class="catalog-toolbar" data-filter-controls hidden>
+            <div class="catalog-field"><label for="vet-service">Hizmet</label><select id="vet-service" class="form-select" data-catalog-select><option value="">Tüm hizmetler</option>@foreach (var service in Model.Services) { <option value="@service.Id">@service.Name</option> }</select></div>
+            <p class="catalog-count" role="status"><span data-catalog-count>@Model.Vets.Count</span> veteriner hekim</p>
+        </div>
+        <div class="catalog-grid">
+            @foreach (var vet in Model.Vets)
+            {
+                <article class="catalog-card" data-catalog-card data-filter-values="@string.Join(" ", vet.Services.Select(s => s.Id))">
+                    <header class="catalog-card-head">
+                        <span class="catalog-icon"><img src="~/assets/icons/stethoscope.svg" width="24" height="24" alt="" /></span>
+                        <div><h2>@vet.Name</h2><p>@vet.Specialty</p></div>
+                    </header>
+                    <div class="catalog-offerings">
+                        <h3>Verdiği hizmetler</h3>
+                        @if (vet.Services.Count > 0)
+                        {
+                            <ul class="catalog-tags">@foreach (var service in vet.Services) { <li>@service.Name</li> }</ul>
+                        }
+                        else { <p>Henüz hizmet tanımlanmadı.</p> }
+                    </div>
+                    @if (Model.CanBook && vet.Services.Count > 0 || Model.CanManage)
+                    {
+                        <div class="catalog-actions">
+                            @if (Model.CanBook && vet.Services.Count > 0)
+                            {
+                                <a class="btn btn-primary" asp-action="AppointmentForm" asp-route-vetId="@vet.Id">Bu hekimle randevu al</a>
+                            }
+                            @if (Model.CanManage)
+                            {
+                                <a class="btn btn-outline-primary" asp-action="VetForm" asp-route-id="@vet.Id">Düzenle</a>
+                                <button class="btn btn-outline-danger" type="button" hidden data-delete-url="@Url.Action("DeleteVet", new { id = vet.Id })" data-delete-title="@vet.Name silinsin mi?">Sil</button>
+                            }
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+        <p class="catalog-empty" data-catalog-no-results hidden>Bu hizmeti veren hekim bulunamadı.</p>
+    }
+    @if (Model.CanManage && Model.Vets.Count > 0)
+    {
+        @await Html.PartialAsync("_CatalogDeleteDialog", "Bu işlem geri alınamaz.")
+    }
+</div>
+@section Scripts { <script src="~/js/catalog.js" asp-append-version="true" defer></script> }
