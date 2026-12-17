@@ -14,7 +14,12 @@ System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System
 System.Globalization.CultureInfo.DefaultThreadCurrentUICulture =
     System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddControllersWithViews(o=>o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes=true);
+builder.Services.AddControllersWithViews(o =>
+{
+    o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+    o.ModelMetadataDetailsProviders.Add(new TurkishMessages.MetadataProvider());
+    TurkishMessages.ConfigureBinding(o.ModelBindingMessageProvider);
+});
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddAntiforgery(o => o.HeaderName = "X-CSRF-TOKEN");
 // SQLite dosyası App_Data klasöründe tutulur.
@@ -34,6 +39,7 @@ builder
         o.Lockout.MaxFailedAccessAttempts = 5;
     })
     .AddRoles<IdentityRole>()
+    .AddErrorDescriber<TurkishIdentityErrors>()
     .AddEntityFrameworkStores<AppDb>();
 // Keep cookie + bearer authentication, but send anonymous browser users to login.
 builder.Services.AddAuthentication(o =>

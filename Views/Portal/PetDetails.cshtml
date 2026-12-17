@@ -23,6 +23,7 @@
                 <a href="/Portal/PetForm/@p.Id">Düzenle ↗</a>
             }
         </div>
+        @if (p.PhotoUrl != null) { <img class="pet-photo-large" src="@p.PhotoUrl" alt="@p.Name fotoğrafı" /> }
         <dl class="detail-list">
             <div><dt>Tür</dt><dd>@p.Species</dd></div>
             <div><dt>Irk</dt><dd>@p.Breed</dd></div>

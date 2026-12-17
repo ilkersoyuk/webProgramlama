@@ -7,7 +7,12 @@ using PatiTakip.Models;
 namespace PatiTakip.Services;
 
 // MVC, REST ve MCP aynı kuralları çağırır. Kimlik yalnızca doğrulanmış taleplerden gelir.
-public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAccessor accessor)
+public class ClinicService(
+    AppDb db,
+    UserManager<AppUser> users,
+    IHttpContextAccessor accessor,
+    IWebHostEnvironment env
+)
 {
     ClaimsPrincipal Actor => accessor.HttpContext?.User ?? new ClaimsPrincipal();
     string UserId =>
@@ -23,11 +28,69 @@ public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAcc
             throw new DomainException(403, "Bu işlem yalnızca yöneticiye açıktır.");
     }
 
+    // DataAnnotations kurallarını çalıştırır; hata mesajları Türkçe verilir.
     public static void Validate(object model)
     {
-        var errors = new List<ValidationResult>();
-        if (!Validator.TryValidateObject(model, new ValidationContext(model), errors, true))
-            throw new DomainException(400, string.Join(" ", errors.Select(x => x.ErrorMessage)));
+        var errors = new List<string>();
+        foreach (var prop in model.GetType().GetProperties())
+        {
+            var display =
+                prop.GetCustomAttributes(typeof(DisplayAttribute), true)
+                    .Cast<DisplayAttribute>()
+                    .FirstOrDefault()
+                    ?.Name ?? prop.Name;
+            var value = prop.GetValue(model);
+            var context = new ValidationContext(model) { MemberName = prop.Name, DisplayName = display };
+            foreach (var attr in prop.GetCustomAttributes(typeof(ValidationAttribute), true).Cast<ValidationAttribute>())
+            {
+                TurkishMessages.Apply(attr);
+                var result = attr.GetValidationResult(value, context);
+                if (result != ValidationResult.Success && result?.ErrorMessage != null)
+                    errors.Add(result.ErrorMessage);
+            }
+        }
+        if (errors.Count > 0)
+            throw new DomainException(400, string.Join(" ", errors));
+    }
+
+    const long MaxPhotoBytes = 2 * 1024 * 1024;
+
+    // Fotoğrafı doğrular (uzantı, boyut, dosya imzası) ve wwwroot/uploads/pets içine kaydeder.
+    async Task<string?> StorePhoto(IFormFile? photo)
+    {
+        if (photo == null || photo.Length == 0)
+            return null;
+        if (photo.Length > MaxPhotoBytes)
+            throw new DomainException(400, "Fotoğraf en fazla 2 MB olabilir.");
+        var ext = Path.GetExtension(photo.FileName).ToLowerInvariant();
+        await using var stream = photo.OpenReadStream();
+        var head = new byte[12];
+        var read = await stream.ReadAsync(head);
+        bool ok = ext switch
+        {
+            ".jpg" or ".jpeg" => read >= 3 && head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF,
+            ".png" => read >= 8 && head[0] == 0x89 && head[1] == 0x50 && head[2] == 0x4E && head[3] == 0x47,
+            ".webp" => read >= 12 && head[0] == 'R' && head[1] == 'I' && head[2] == 'F' && head[3] == 'F' && head[8] == 'W' && head[9] == 'E' && head[10] == 'B' && head[11] == 'P',
+            _ => false,
+        };
+        if (!ok)
+            throw new DomainException(400, "Fotoğraf jpg, png veya webp biçiminde olmalıdır.");
+        var dir = Path.Combine(env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot"), "uploads", "pets");
+        Directory.CreateDirectory(dir);
+        var name = Guid.NewGuid().ToString("N") + ext;
+        stream.Position = 0;
+        await using var file = File.Create(Path.Combine(dir, name));
+        await stream.CopyToAsync(file);
+        return name;
+    }
+
+    void RemovePhoto(string? name)
+    {
+        if (string.IsNullOrEmpty(name) || name != Path.GetFileName(name))
+            return;
+        var path = Path.Combine(env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot"), "uploads", "pets", name);
+        if (File.Exists(path))
+            File.Delete(path);
     }
 
     // Yetki kontrolünün temeli: herkes sadece görebileceği kayıtları sorgular.
@@ -61,7 +124,16 @@ public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAcc
         return p;
     }
 
-    static PetDto ToPet(Pet p) => new(p.Id, p.Name, p.Species, p.Breed, p.BirthDate, p.Weight);
+    static PetDto ToPet(Pet p) =>
+        new(
+            p.Id,
+            p.Name,
+            p.Species,
+            p.Breed,
+            p.BirthDate,
+            p.Weight,
+            p.PhotoFile == null ? null : "/uploads/pets/" + p.PhotoFile
+        );
 
     static VaccineDto ToVaccine(Vaccine v) =>
         new(v.Id, v.PetId, v.Pet.Name, v.Name, v.GivenDate, v.NextDose);
@@ -104,9 +176,15 @@ public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAcc
         p.Breed = input.Breed;
         p.BirthDate = input.BirthDate;
         p.Weight = input.Weight;
+        var oldPhoto = p.PhotoFile;
+        var newPhoto = await StorePhoto(input.Photo);
+        if (newPhoto != null)
+            p.PhotoFile = newPhoto;
         if (!id.HasValue)
             db.Pets.Add(p);
         await db.SaveChangesAsync();
+        if (newPhoto != null)
+            RemovePhoto(oldPhoto);
         return ToPet(p);
     }
 
@@ -117,6 +195,7 @@ public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAcc
             throw new DomainException(409, "Randevu kaydı bulunan hayvan silinemez; kayıtlar için yöneticiye başvurun.");
         db.Pets.Remove(p);
         await db.SaveChangesAsync();
+        RemovePhoto(p.PhotoFile);
     }
 
     public async Task<List<VaccineDto>> Vaccines(int? petId = null, string? name = null)
@@ -289,12 +368,17 @@ public class ClinicService(AppDb db, UserManager<AppUser> users, IHttpContextAcc
     public async Task DeleteVet(int id)
     {
         RequireAdmin();
-        var v = await db.Veterinarians.FindAsync(id)
+        var v = await db.Veterinarians.Include(x => x.User).FirstOrDefaultAsync(x => x.Id == id)
             ?? throw new DomainException(404, "Hekim bulunamadı.");
         if (await db.Appointments.AnyAsync(x => x.VeterinarianId == id))
             throw new DomainException(409, "Randevusu bulunan hekim silinemez.");
+        var account = v.User;
         db.Veterinarians.Remove(v);
         await db.SaveChangesAsync();
+        // Hekim kaydıyla birlikte yalnızca hekim rolündeki giriş hesabı da kaldırılır.
+        var roles = await users.GetRolesAsync(account);
+        if (roles.Count == 1 && roles[0] == "Veteriner")
+            await users.DeleteAsync(account);
     }
 
     public async Task<ClinicInput> Clinic()

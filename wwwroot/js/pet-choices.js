@@ -31,3 +31,21 @@
     });
     window.addEventListener('pageshow', event => { if (event.persisted) update(breed.value, false); });
 })();
+
+// Fotoğraf boyutu ve türü tarayıcıda da denetlenir (sunucu yine doğrular).
+(() => {
+    const input = document.querySelector('input#Photo[type=file]');
+    if (!input) return;
+    const message = document.createElement('span');
+    message.className = 'field-validation-error';
+    message.setAttribute('role', 'alert');
+    input.insertAdjacentElement('afterend', message);
+    input.addEventListener('change', () => {
+        const file = input.files[0];
+        message.textContent = '';
+        if (!file) return;
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type)) message.textContent = 'Fotoğraf jpg, png veya webp olmalıdır.';
+        else if (file.size > 2 * 1024 * 1024) message.textContent = 'Fotoğraf en fazla 2 MB olabilir.';
+        if (message.textContent) input.value = '';
+    });
+})();

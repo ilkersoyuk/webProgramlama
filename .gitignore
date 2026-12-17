@@ -8,3 +8,4 @@ App_Data/*.db
 App_Data/*.db-*
 *.zip
 *.user
+wwwroot/uploads/

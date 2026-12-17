@@ -75,6 +75,8 @@ public class Pet
     public string Breed { get; set; } = "";
     public DateOnly BirthDate { get; set; }
     public decimal Weight { get; set; }
+    // wwwroot/uploads/pets altındaki dosya adı (isteğe bağlı fotoğraf).
+    public string? PhotoFile { get; set; }
 }
 
 public class Vaccine
@@ -159,6 +161,10 @@ public class PetInput
 
     [Range(0.01, 1000), Display(Name = "Kilo (kg)")]
     public decimal Weight { get; set; }
+
+    // İsteğe bağlı fotoğraf (jpg, png, webp; en fazla 2 MB). Yalnızca web formundan gelir.
+    [System.Text.Json.Serialization.JsonIgnore, Display(Name = "Fotoğraf (isteğe bağlı)")]
+    public IFormFile? Photo { get; set; }
 }
 
 public class VaccineInput
@@ -278,7 +284,8 @@ public record PetDto(
     string Species,
     string Breed,
     DateOnly BirthDate,
-    decimal Weight
+    decimal Weight,
+    string? PhotoUrl = null
 );
 
 public record VaccineDto(

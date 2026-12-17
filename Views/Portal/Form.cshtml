@@ -9,8 +9,13 @@
 else
 {
 <div class="page-head"><div><div class="eyebrow">KAYIT İŞLEMLERİ</div><h1>@Model.Title</h1><p>@Model.Subtitle</p></div><a class="btn btn-outline-primary" href="@Model.Back">← Listeye dön</a></div>
-<div class="form-grid"><form class="form-panel" method="post" action="@Model.Action" id="record-form">@Html.AntiForgeryToken()<div asp-validation-summary="All"></div><div class="form-fields">
+<div class="form-grid"><form class="form-panel" method="post" action="@Model.Action" id="record-form" enctype="multipart/form-data">@Html.AntiForgeryToken()<div asp-validation-summary="All"></div><div class="form-fields">
 @foreach(var prop in Model.Input.GetType().GetProperties()){
+ if(prop.PropertyType==typeof(Microsoft.AspNetCore.Http.IFormFile)){
+  var photoLabel=prop.GetCustomAttributes(typeof(DisplayAttribute),true).Cast<DisplayAttribute>().FirstOrDefault()?.Name??prop.Name;
+  <div class="wide-field"><label class="form-label" for="@prop.Name">@photoLabel</label><input type="file" id="@prop.Name" name="@prop.Name" class="form-control" accept="image/jpeg,image/png,image/webp"/><div class="form-text">jpg, png veya webp · en fazla 2 MB</div>@Html.ValidationMessage(prop.Name,null,new{@class="field-validation-error"})</div>
+  continue;
+ }
  var name=prop.Name;var label=prop.GetCustomAttributes(typeof(DisplayAttribute),true).Cast<DisplayAttribute>().FirstOrDefault()?.Name??name;var value=prop.GetValue(Model.Input);var required=prop.GetCustomAttributes(typeof(RequiredAttribute),true).Any()||prop.PropertyType.IsValueType&&Nullable.GetUnderlyingType(prop.PropertyType)==null;var range=prop.GetCustomAttributes(typeof(RangeAttribute),true).Cast<RangeAttribute>().FirstOrDefault();var length=prop.GetCustomAttributes(typeof(StringLengthAttribute),true).Cast<StringLengthAttribute>().FirstOrDefault();
  var text=value switch{DateOnly d=>d.ToString("yyyy-MM-dd"),DateTime d=>d.ToString("yyyy-MM-ddTHH:mm"),decimal d=>d.ToString(CultureInfo.InvariantCulture),_=>value?.ToString()??""};var type=prop.PropertyType==typeof(DateOnly)||prop.PropertyType==typeof(DateOnly?)?"date":prop.PropertyType==typeof(DateTime)?"datetime-local":prop.PropertyType==typeof(decimal)||prop.PropertyType==typeof(int)?"number":name=="Email"?"email":name=="Open"||name=="Close"?"time":"text";
  var attributes = new Dictionary<string,object> { ["id"]=name,["class"]="form-control",["type"]=type,["data-val"]="true" };

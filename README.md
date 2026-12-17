@@ -77,7 +77,13 @@ Migrations/    EF Core migration dosyaları
 wwwroot/       CSS, JavaScript ve görseller
 ```
 
+Doğrulama mesajları (form, REST API, MCP ve kayıt sayfası) Türkçedir (`Services/TurkishMessages.cs`).
+
 Sayfalar, REST API ve MCP araçları aynı `ClinicService` sınıfını kullanır. Böylece kurallar tek yerde yazılmış olur.
+
+## Evcil hayvan fotoğrafı
+
+Hayvan eklerken veya düzenlerken isteğe bağlı fotoğraf yüklenebilir (jpg, png, webp; en fazla 2 MB). Sunucu uzantıyı, boyutu ve dosya imzasını denetler. Dosyalar `wwwroot/uploads/pets` klasörüne kaydedilir (depoya eklenmez), veritabanında yalnızca dosya adı (`Pet.PhotoFile`) tutulur. Hayvan silinince veya fotoğraf değişince eski dosya da silinir.
 
 ## Randevu kuralları
 

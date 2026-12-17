@@ -36,7 +36,7 @@
             {
                 <article class="catalog-card" data-catalog-card data-name="@pet.Name" data-filter-value="@pet.Species">
                     <header class="catalog-card-head">
-                        <span class="catalog-icon"><img src="~/assets/icons/paw-print.svg" width="24" height="24" alt="" /></span>
+                        @if (pet.PhotoUrl != null) { <img class="pet-photo" src="@pet.PhotoUrl" width="48" height="48" alt="@pet.Name fotoğrafı" /> } else { <span class="catalog-icon"><img src="~/assets/icons/paw-print.svg" width="24" height="24" alt="" /></span> }
                         <div><h2>@pet.Name</h2><p>@pet.Species · @pet.Breed</p></div>
                     </header>
                     <dl class="catalog-facts"><div><dt>Yaş</dt><dd>@CatalogText.Age(pet.BirthDate, Model.Today)</dd></div><div><dt>Kilo</dt><dd>@pet.Weight.ToString("0.##", CatalogText.Turkish) kg</dd></div></dl>
