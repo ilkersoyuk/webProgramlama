@@ -1,13 +1,13 @@
-@* Klinik asistanı: düğmeler MCP araçlarını çağırır, sonuç Türkçe gösterilir. *@
+@* Klinik asistanı: düğmeler MCP araçlarını çağırır. *@
 @using Microsoft.AspNetCore.Antiforgery
 @inject IAntiforgery Antiforgery
 @{
     ViewData["Title"] = "Klinik asistanı";
     var csrf = Antiforgery.GetAndStoreTokens(Context).RequestToken;
-    // Klinik pazar günleri kapalı: tarih kutusu ilk açık günle başlar.
+    // Pazar kapalı; tarih ilk açık günden başlar.
     var day = DateTime.Today.AddDays(1);
     while (day.DayOfWeek == DayOfWeek.Sunday) day = day.AddDays(1);
-    // Randevuyu hayvan sahibi veya yönetici oluşturur.
+    // Randevuyu üye veya admin alır.
     var canBook = !User.IsInRole("Veteriner") || User.IsInRole("Admin");
 }
 
@@ -100,7 +100,7 @@ async function rpc(method, params) {
     const text = await response.text();
     let data;
     try {
-        // Yanıt düz JSON ya da "data:" satırlarıyla (SSE) gelebilir.
+        // Yanıt JSON veya SSE (data:) olabilir.
         const sse = text.startsWith('event:') || text.startsWith('data:');
         data = JSON.parse(sse ? text.split('\n').filter(x => x.startsWith('data:')).map(x => x.slice(5).trim()).join('\n') : text);
     } catch {
@@ -122,7 +122,7 @@ async function discover() {
 
 const connect = () => connected ??= discover().catch(e => { connected = null; throw e; });
 
-// Aracı çağırır; iş kuralı hatasında sunucunun Türkçe açıklamasını fırlatır.
+// Aracı çağırır; hata olursa mesajını gösterir.
 async function callTool(name, parameters) {
     await connect();
     const result = await rpc('tools/call', { name, arguments: parameters });
@@ -152,7 +152,7 @@ async function loadLists() {
     if (!pets.length) show('vaccine-answer', 'Kayıtlı evcil hayvan bulunmuyor.');
 }
 
-// Her aşının en son kaydına bakılır; sonraki dozu en yakın olan seçilir.
+// Her aşının son kaydına bakılır, en yakın sonraki doz seçilir.
 function nextVaccine(records) {
     const latest = new Map();
     for (const v of records) {

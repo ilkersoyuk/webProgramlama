@@ -6,7 +6,7 @@ using PatiTakip.Mcp;
 using PatiTakip.Models;
 using PatiTakip.Services;
 
-// HTML number/date alanları noktalı ISO değer gönderir; Türkçe Windows kültürü 3.5'i 35 olarak okuyamaz.
+// Tarayıcı 3.5 gibi noktalı sayı gönderir; Türkçe kültür bunu bozar, o yüzden Invariant.
 System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System
     .Globalization
     .CultureInfo
@@ -22,7 +22,7 @@ builder.Services.AddControllersWithViews(o =>
 });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddAntiforgery(o => o.HeaderName = "X-CSRF-TOKEN");
-// SQLite dosyası App_Data klasöründe tutulur.
+// SQLite dosyası App_Data içinde.
 var database = builder.Configuration["DatabasePath"]
     ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "patitakip.db");
 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(database))!);
@@ -41,7 +41,7 @@ builder
     .AddRoles<IdentityRole>()
     .AddErrorDescriber<TurkishIdentityErrors>()
     .AddEntityFrameworkStores<AppDb>();
-// Keep cookie + bearer authentication, but send anonymous browser users to login.
+// Cookie ve Bearer token birlikte çalışır; girişsiz kullanıcı giriş sayfasına gider.
 builder.Services.AddAuthentication(o =>
 {
     o.DefaultChallengeScheme = IdentityConstants.ApplicationScheme;
@@ -101,13 +101,13 @@ app.Use(
         }
     }
 );
-// Ara katmanlar: statik dosyalar, yönlendirme, kimlik doğrulama, yetki
+// Middleware sırası: statik dosya, yönlendirme, giriş, yetki
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Bearer kullanan CLI istemcileri CSRF'ye açık değildir. Cookie ile yazma istekleri token zorunludur.
+// Bearer token kullanan istemcilerde CSRF yok; cookie ile yazan isteklerde token şart.
 app.Use(
     async (ctx, next) =>
     {

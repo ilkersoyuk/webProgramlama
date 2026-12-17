@@ -1,6 +1,6 @@
 @inject Microsoft.AspNetCore.Identity.UserManager<PatiTakip.Models.AppUser> Users
 @{ var signed=User.Identity?.IsAuthenticated==true; var action=ViewContext.RouteData.Values["action"]?.ToString(); var role=User.IsInRole("Admin")?"Yönetici":User.IsInRole("Veteriner")?"Veteriner hekim":"Hayvan sahibi";
-    // Veteriner girişinde sol altta rol yerine hekimin adı görünür.
+    // Veterinerde rol yerine hekim adı görünür.
     var vetName=signed&&User.IsInRole("Veteriner")?(await Users.GetUserAsync(User))?.FullName:null;
     var accountTitle=string.IsNullOrWhiteSpace(vetName)?role:vetName;
     var initial=(string.IsNullOrWhiteSpace(vetName)?User.Identity!.Name??"":vetName.Replace("Dr. ","")).FirstOrDefault().ToString().ToUpper(System.Globalization.CultureInfo.GetCultureInfo("tr-TR")); }

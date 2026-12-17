@@ -1,4 +1,4 @@
-// Menü ve genel bakış sayfasındaki küçük etkileşimler.
+// Menü ve küçük etkileşimler.
 (() => {
     const toggle = document.getElementById('portal-menu-toggle');
     const menu = document.getElementById('portal-menu');

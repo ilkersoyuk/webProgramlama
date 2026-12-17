@@ -1,4 +1,4 @@
-# PatiTakip — Veteriner Kliniği Randevu ve Hasta Takip Sistemi
+# PatiTakip - Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
 | Öğrenci numarası | Adı soyadı |
 |---|---|
@@ -8,29 +8,33 @@
 **Ders grubu:** 1. Öğretim B Şubesi  
 **GitHub bağlantısı:** https://github.com/ilkersoyuk/webProgramlama
 
-2026–2027 Güz Dönemi · Web Programlama Dersi Proje Ödevi
+2026-2027 Güz Dönemi - Web Programlama Dersi Proje Ödevi
 
 ## Proje hakkında
 
-PatiTakip, bir veteriner kliniği için ASP.NET Core MVC ile yaptığımız randevu ve hasta takip sitesidir. Hayvan sahibi hayvanlarını kaydeder, aşı tarihlerini görür ve boş saatlerden randevu alır. Veteriner kendi randevularını onaylar veya reddeder, muayene notu yazar. Yönetici hizmetleri, hekimleri ve çalışma saatlerini düzenler. Projeyi tek klinik üzerinden yaptık.
+PatiTakip, bir veteriner kliniği için yaptığımız randevu ve hasta takip sitesidir. Tek klinik üzerinde çalışıyor.
 
-## Kullandığımız teknolojiler
+- **Hayvan sahibi:** üye olur, hayvanlarını ekler, aşı tarihlerini görür, boş saate randevu alır.
+- **Veteriner:** kendi randevularını onaylar veya reddeder, muayene notu yazar.
+- **Admin:** hizmetleri, hekimleri, çalışma saatlerini ve klinik bilgilerini yönetir, rapor görür.
 
-- ASP.NET Core MVC (.NET 10) ve C#
+## Kullanılan teknolojiler
+
+- ASP.NET Core MVC (.NET 10), C#
 - SQLite, Entity Framework Core (Code First + Migration), LINQ
-- ASP.NET Core Identity (üç rol: Admin, Veteriner, Uye)
+- ASP.NET Core Identity (3 rol: Admin, Veteriner, Uye)
 - ModelContextProtocol.AspNetCore (MCP sunucusu)
 - Bootstrap 5, HTML, CSS, JavaScript, jQuery
 
 ## Çalıştırma
 
-.NET 10 SDK kurulu olmalıdır. `BASLAT.cmd` dosyasına çift tıklayın ya da proje klasöründe şunu yazın:
+.NET 10 SDK kurulu olmalı. `BASLAT.cmd` dosyasına çift tıklayın ya da şunu yazın:
 
 ```text
 dotnet run --no-launch-profile --urls http://localhost:5080
 ```
 
-Sonra tarayıcıdan `http://localhost:5080` adresine gidin. Veritabanı ilk açılışta kendiliğinden oluşur ve örnek veriler eklenir.
+Sonra `http://localhost:5080` adresine gidin. Veritabanı ilk açılışta kendisi oluşur ve örnek veriler eklenir.
 
 ### Demo hesaplar
 
@@ -42,7 +46,7 @@ Sonra tarayıcıdan `http://localhost:5080` adresine gidin. Veritabanı ilk aç�
 | Üye | uye@patitakip.local | Pati123! |
 | Üye | diger@patitakip.local | Pati123! |
 
-## Roller
+## Roller ve yetkiler
 
 | İşlem | Üye | Veteriner | Admin |
 |---|---|---|---|
@@ -50,66 +54,64 @@ Sonra tarayıcıdan `http://localhost:5080` adresine gidin. Veritabanı ilk aç�
 | Randevu alma | Evet | Hayır | Evet |
 | Randevu onay / red | Hayır | Kendi randevuları | Evet |
 | Muayene notu | Hayır | Evet | Hayır |
-| Hizmet, hekim, saat yönetimi ve rapor | Hayır | Hayır | Evet |
-| Randevu kaydını silme | Hayır (iptal edebilir) | Hayır | Evet |
+| Hizmet, hekim, saat yönetimi, rapor | Hayır | Hayır | Evet |
+| Randevu silme | Hayır (iptal edebilir) | Hayır | Evet |
 
-Bir üye adres çubuğunda id değiştirse bile başka üyenin kaydını göremez, "bulunamadı" hatası alır.
+Bir üye adres çubuğunda id değiştirse bile başka üyenin hayvanını veya randevusunu göremez, "bulunamadı" (404) alır.
 
-## Veritabanı modeli
+## Veritabanı modeli (ER diyagramı)
 
 ![ER diyagramı](docs/er-diyagrami.png)
 
-- Bir kullanıcının birden çok hayvanı olabilir (`Pet.OwnerId`).
-- Her hayvanın birden çok aşısı ve randevusu olabilir.
-- Hekimler ile hizmetler arasında çoka çok ilişki vardır (`VetService` tablosu).
-- Randevu; hayvan, hizmet ve hekime bağlıdır. Süre ve ücret randevu alındığı andaki değerle saklanır.
-- Tek klinik olduğu için `Clinic` ve `ClinicHour` tablolarında ayrıca klinik numarası yoktur.
+- Bir kullanıcının birden çok hayvanı olur (`Pet.OwnerId`).
+- Bir hayvanın birden çok aşısı ve randevusu olur.
+- Hekim ve hizmet arasında çoka çok ilişki var (`VetService` tablosu).
+- Randevu; hayvan, hizmet ve hekime bağlıdır. Süre ve ücret randevu alındığı andaki haliyle saklanır.
+- Tek klinik olduğu için `Clinic` ve `ClinicHour` tablolarında klinik numarası yok.
 
 ## Proje yapısı
 
 ```text
-Controllers/   Sayfalar (MVC), REST API ve giriş-kayıt
-Services/      İş kuralları (ClinicService) ve örnek veriler
-Models/        Tablolar, form modelleri ve DTO'lar
+Controllers/   MVC sayfaları, REST API, giriş-kayıt
+Services/      İş kuralları (ClinicService), örnek veriler
+Models/        Tablolar, form modelleri, DTO'lar
 Views/         Razor sayfaları
 Mcp/           MCP araçları
 Migrations/    EF Core migration dosyaları
-wwwroot/       CSS, JavaScript ve görseller
+wwwroot/       CSS, JavaScript, görseller
 ```
 
-Doğrulama mesajları (form, REST API, MCP ve kayıt sayfası) Türkçedir (`Services/TurkishMessages.cs`).
-
-Sayfalar, REST API ve MCP araçları aynı `ClinicService` sınıfını kullanır. Böylece kurallar tek yerde yazılmış olur.
-
-## Evcil hayvan fotoğrafı
-
-Hayvan eklerken veya düzenlerken isteğe bağlı fotoğraf yüklenebilir (jpg, png, webp; en fazla 2 MB). Sunucu uzantıyı, boyutu ve dosya imzasını denetler. Dosyalar `wwwroot/uploads/pets` klasörüne kaydedilir (depoya eklenmez), veritabanında yalnızca dosya adı (`Pet.PhotoFile`) tutulur. Hayvan silinince veya fotoğraf değişince eski dosya da silinir.
+MVC sayfaları, REST API ve MCP araçları aynı `ClinicService` sınıfını kullanır. Kurallar tek yerde yazıldı.
 
 ## Randevu kuralları
 
-- Geçmiş bir saate randevu alınamaz, saatler 10 dakikalık adımlarla seçilir.
-- Hekim seçilen hizmeti veriyor olmalıdır.
-- Randevu hem klinik hem hekim çalışma saatine sığmalıdır.
-- Hizmet süresi hesaba katılarak çakışan randevu engellenir.
-- Yeni randevu "Bekliyor" durumunda oluşur; Admin veya ilgili veteriner onaylar ya da reddeder.
+- Geçmiş saate randevu alınamaz. Saatler 10 dakikalık adımlarla seçilir.
+- Hekim, seçilen hizmeti veriyor olmalı.
+- Randevu klinik ve hekim çalışma saatine sığmalı.
+- Hizmet süresi hesaba katılır, çakışan randevu engellenir.
+- Yeni randevu "Bekliyor" olur. Admin veya ilgili veteriner onaylar ya da reddeder.
+
+## Evcil hayvan fotoğrafı
+
+Hayvan eklerken isteğe bağlı fotoğraf yüklenebilir (jpg, png, webp, en fazla 2 MB). Dosya `wwwroot/uploads/pets` klasörüne kaydedilir, veritabanında sadece dosya adı tutulur.
 
 ## REST API
 
-API uçları giriş ister. Önce `POST /auth/login` ile anahtar alınır ve sonraki isteklere `Authorization: Bearer <anahtar>` olarak eklenir.
+API için önce `POST /auth/login` ile anahtar (token) alınır. Sonraki isteklere `Authorization: Bearer <anahtar>` eklenir.
 
 | Adres | Ne yapar |
 |---|---|
-| `/api/pets` | Hayvan listeleme, ekleme, güncelleme, silme |
+| `/api/pets` | Hayvan listele, ekle, güncelle, sil |
 | `/api/vaccines` | Aşı işlemleri (`?petId=` veya `?name=` ile filtre) |
-| `/api/services` | Hizmetler (değiştirme sadece Admin) |
-| `/api/veterinarians` | Hekimler (değiştirme sadece Admin) |
-| `/api/slots?serviceId=1&date=2026-12-14` | Boş saatler |
-| `/api/appointments` | Randevu işlemleri (silme sadece Admin) |
+| `/api/services` | Hizmetler (değiştirmek sadece Admin) |
+| `/api/veterinarians` | Hekimler (değiştirmek sadece Admin) |
+| `/api/slots?serviceId=1&date=2026-12-21` | Boş saatler |
+| `/api/appointments` | Randevu işlemleri (silmek sadece Admin) |
 | `/api/appointments/{id}/status` | Onay, red, tamamlama |
 | `/api/clinic`, `/api/hours` | Klinik bilgisi ve çalışma saatleri |
 | `/api/reports` | Hizmete göre randevu sayısı ve ciro (Admin) |
 
-Uygun durum kodları döner: 200, 201, 400, 401, 403, 404, 409.
+Durum kodları: 200, 201, 400, 401, 403, 404, 409.
 
 ### Örnek istek ve cevap
 
@@ -127,7 +129,7 @@ Authorization: Bearer <anahtar>
 
 ## MCP (yapay zekâ asistanı bağlantısı)
 
-MCP adresi `http://localhost:5080/mcp`. Giriş anahtarı olmadan erişilemez ve her kullanıcı yalnızca kendi verisini görür.
+MCP adresi: `http://localhost:5080/mcp`. Giriş anahtarı olmadan erişilmez, her kullanıcı sadece kendi verisini görür.
 
 | Araç | Parametreler | Ne yapar |
 |---|---|---|
@@ -140,15 +142,9 @@ MCP adresi `http://localhost:5080/mcp`. Giriş anahtarı olmadan erişilemez ve 
 ### VS Code ile deneme
 
 1. `BASLAT.cmd` ile siteyi çalıştırın.
-2. `MCP-ANAHTAR-AL.cmd` dosyasını çalıştırın; anahtar panoya kopyalanır (yaklaşık 1 saat geçerli).
-3. Klasörü VS Code ile açın, `Ctrl+Shift+P` → `MCP: List Servers` → `patitakip` → `Start`, sorulunca anahtarı yapıştırın.
-4. Copilot sohbetine yazın: "Pamuk'un bir sonraki aşısı ne zaman?"
-
-### Sitedeki Klinik asistanı sayfası
-
-Ek program kurmadan denemek için menüden **Klinik asistanı** sayfası açılır. Buradaki düğmeler aynı MCP araçlarını çağırır. Bu sayfa bir sohbet botu değildir.
-
-![Klinik asistanı](docs/ekran-goruntuleri/19-klinik-asistani.png)
+2. `MCP-ANAHTAR-AL.cmd` dosyasını çalıştırın. Anahtar panoya kopyalanır (yaklaşık 1 saat geçerli).
+3. Klasörü VS Code ile açın. `Ctrl+Shift+P` > `MCP: List Servers` > `patitakip` > `Start`. Sorulunca anahtarı yapıştırın.
+4. Sohbete yazın: "Pamuk'un bir sonraki aşısı ne zaman?"
 
 ### MCP istemcisinden araç çağrısı
 
@@ -159,6 +155,10 @@ Araç listesi:
 `asi_takvimi` çağrısı ve cevabı:
 
 ![MCP aşı takvimi çağrısı](docs/ekran-goruntuleri/10-mcp-asi-cagrisi.png)
+
+Sitede ayrıca **Klinik asistanı** sayfası var. Buradaki düğmeler aynı MCP araçlarını çağırır (sohbet botu değildir):
+
+![Klinik asistanı](docs/ekran-goruntuleri/19-klinik-asistani.png)
 
 ## Ekran görüntüleri
 

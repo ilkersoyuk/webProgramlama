@@ -1,4 +1,4 @@
-// Hayvan formunda seçilen türe göre ırk listesi.
+// Türe göre ırk listesi.
 (() => {
     const species = document.querySelector('select#Species');
     const breed = document.querySelector('select#Breed');
@@ -32,7 +32,7 @@
     window.addEventListener('pageshow', event => { if (event.persisted) update(breed.value, false); });
 })();
 
-// Fotoğraf boyutu ve türü tarayıcıda da denetlenir (sunucu yine doğrular).
+// Fotoğraf boyut/tür kontrolü (sunucu da kontrol eder).
 (() => {
     const input = document.querySelector('input#Photo[type=file]');
     if (!input) return;

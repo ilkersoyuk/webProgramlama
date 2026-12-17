@@ -1,4 +1,4 @@
-@* Rapor sayfası: veriler sayfa açılınca /api/reports adresinden JavaScript ile çekilir. *@
+@* Rapor: veriler /api/reports'tan JS ile çekilir. *@
 @{ ViewData["Title"] = "Klinik raporları"; }
 
 <div class="page-head">
@@ -52,7 +52,7 @@
 
     async function loadReport(e) {
         e?.preventDefault();
-        // Tarih seçildiyse adrese parametre olarak eklenir
+        // Tarih seçildiyse URL'ye eklenir
         const params = new URLSearchParams();
         for (const key of ['from', 'to'])
             if (byId(key).value) params.set(key, byId(key).value);
@@ -61,7 +61,7 @@
             const rows = await response.json();
             if (!response.ok) throw Error(rows.error || 'Rapor getirilemedi.');
 
-            // Tabloyu gelen verilerle yeniden doldur
+            // Tabloyu doldur
             byId('report-rows').replaceChildren();
             for (const row of rows) {
                 const tr = document.createElement('tr');

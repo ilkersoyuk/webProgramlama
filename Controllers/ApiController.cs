@@ -5,8 +5,8 @@ using PatiTakip.Services;
 
 namespace PatiTakip.Controllers;
 
-// REST API uçları. Burada iş kuralı yok, hepsi ClinicService içinde.
-// Entity yerine DTO döndürülüyor.
+// REST API. İş kuralı ClinicService'te, burada sadece yönlendirme.
+// Entity değil DTO döner.
 [ApiController, Route("api"), Authorize]
 public class ApiController(ClinicService service) : ControllerBase
 {
@@ -28,7 +28,7 @@ public class ApiController(ClinicService service) : ControllerBase
     [HttpGet("pets/{id:int}")]
     public async Task<IActionResult> Pet(int id) => Ok(await service.Pet(id));
 
-    // Yeni kayıtta 201 Created dönülür.
+    // Yeni kayıt: 201 Created.
     [HttpPost("pets")]
     public async Task<IActionResult> CreatePet(PetInput input)
     {
@@ -128,7 +128,7 @@ public class ApiController(ClinicService service) : ControllerBase
         return Ok(new { message = "Hekim silindi." });
     }
 
-    // Seçilen tarih ve hizmet için boş saatler.
+    // Tarih ve hizmete göre boş saatler.
     [HttpGet("slots")]
     public async Task<IActionResult> Slots(int serviceId, DateOnly date) =>
         Ok(await service.Slots(serviceId, date));
@@ -154,7 +154,7 @@ public class ApiController(ClinicService service) : ControllerBase
     public async Task<IActionResult> Status(int id, StatusInput input) =>
         Ok(await service.SetStatus(id, input));
 
-    // Randevuyu kalıcı silme sadece Admin'e açık.
+    // Randevu silmeyi sadece Admin yapar.
     [HttpDelete("appointments/{id:int}"), Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteAppointment(int id)
     {
@@ -162,7 +162,7 @@ public class ApiController(ClinicService service) : ControllerBase
         return Ok(new { message = "Randevu silindi." });
     }
 
-    // Hizmete göre randevu sayısı ve ciro raporu.
+    // Hizmete göre randevu sayısı ve ciro.
     [HttpGet("reports"), Authorize(Roles = "Admin")]
     public async Task<IActionResult> Reports(DateOnly? from, DateOnly? to) =>
         Ok(await service.Reports(from, to));

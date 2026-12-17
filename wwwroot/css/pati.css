@@ -1,4 +1,4 @@
-/* PatiTakip — clinic workspace. Local assets; no decorative JS. */
+/* PatiTakip ana stil dosyası */
 :root {
     --ink: #253239;
     --teal: #315f51;
@@ -23,7 +23,7 @@ p { color: var(--muted); }
 :focus-visible { outline: 3px solid #759fce; outline-offset: 3px; }
 .skip-link { position: fixed; top: -100px; left: 16px; z-index: 100; padding: 12px 20px; background: white; border: 2px solid var(--teal); }
 .skip-link:focus { top: 12px; }
-/* Shell */
+/* Genel yerleşim */
 .sidebar { position: fixed; inset: 0 auto 0 0; width: 238px; background: var(--sidebar); color: #d9e0e3; padding: 31px 18px 18px; display: flex; flex-direction: column; overflow-y: auto; z-index: 10; }
 .brand { display: flex; align-items: center; gap: 11px; font-size: 25px; font-weight: 650; line-height: 1; color: white; letter-spacing: -.6px; }
 .brand:hover { color: white; }
@@ -60,7 +60,7 @@ p { color: var(--muted); }
 .page-head p { margin: 0; font-size: 14px; }
 .eyebrow { color: #66776f; font-size: 10px; font-weight: 600; letter-spacing: 1.2px; margin-bottom: 10px; }
 .app-footer { display: flex; justify-content: space-between; gap: 20px; padding: 21px 38px; border-top: 1px solid var(--line); color: #6b777d; font-size: 11px; }
-/* Buttons and controls */
+/* Düğmeler */
 .btn { --bs-btn-focus-shadow-rgb: 49,95,81; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border-radius: 5px; font-size: 13px; font-weight: 600; line-height: 1.5; box-shadow: none; }
 .btn-primary { --bs-btn-bg: var(--teal); --bs-btn-border-color: var(--teal); --bs-btn-hover-bg: #254c40; --bs-btn-hover-border-color: #254c40; --bs-btn-active-bg: #204438; --bs-btn-active-border-color: #204438; --bs-btn-color: white; }
 .btn-outline-primary { --bs-btn-color: #365e50; --bs-btn-border-color: #c4ceca; --bs-btn-hover-bg: #eef3f0; --bs-btn-hover-color: #254c40; --bs-btn-hover-border-color: #9eb3a9; --bs-btn-active-bg: #e0ebe5; --bs-btn-active-color: #254c40; --bs-btn-active-border-color: #9eb3a9; background: white; }
@@ -69,7 +69,7 @@ p { color: var(--muted); }
 .form-control::placeholder { color: #78858c; }
 .form-control:focus, .form-select:focus { border-color: #648a79; box-shadow: 0 0 0 3px #315f5114; }
 .form-label { display: block; color: #3d4e55; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
-/* Summary is a single, quiet data strip, not four promotional cards. */
+/* Özet şeridi */
 .stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); background: #fff; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 30px; }
 .stat { min-width: 0; padding: 22px 24px; position: relative; }
 .stat+.stat { border-left: 1px solid var(--line); }
@@ -89,7 +89,7 @@ p { color: var(--muted); }
 .panel-body>p:first-child { margin-top: 18px; }
 .record-count { display: inline-block; margin-left: 9px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 4px; background: #f5f7f6; font-size: 11px; font-weight: 400; vertical-align: middle; color: #5e7066; }
 .text-note { font-size: 12px; color: var(--muted); }
-/* Tables */
+/* Tablolar */
 .table { --bs-table-color: var(--ink); --bs-table-bg: white; --bs-table-border-color: #e6eaeb; font-size: 13px; margin: 0; vertical-align: middle; }
 .table th { font-size: 11px; letter-spacing: .25px; font-weight: 600; padding: 13px 20px; color: #627078; background: #f8f9f9; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .table td { padding: 18px 20px; max-width: 320px; }
@@ -116,7 +116,7 @@ p { color: var(--muted); }
 .pill.Onaylandi { background: #edf4ef; border-color: #d1e1d5; color: #396247; }
 .pill.Tamamlandi { background: #eef2f6; border-color: #d4dee7; color: #445e76; }
 .pill.Reddedildi { background: #faf0ee; border-color: #edd6d2; color: #994840; }
-/* Patient and vaccine records */
+/* Hasta ve aşı kayıtları */
 .pet-list { padding-top: 0; padding-bottom: 0; }
 .pet-row { display: flex; gap: 14px; align-items: center; padding: 20px 0; color: var(--ink); }
 .pet-row+.pet-row { border-top: 1px solid var(--line); }
@@ -148,7 +148,7 @@ p { color: var(--muted); }
 .empty strong { display: block; font-size: 16px; font-weight: 500; margin: 0 0 10px; }
 .empty p { font-size: 13px; margin-bottom: 20px; }
 .empty-note { padding: 15px 0; font-size: 13px; }
-/* Forms and details */
+/* Formlar ve detaylar */
 .form-grid { display: grid; grid-template-columns: minmax(0,1fr) 270px; gap: 28px; align-items: start; max-width: 1150px; }
 .form-panel { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 30px; min-width: 0; }
 .form-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
@@ -183,7 +183,7 @@ select[multiple] { min-height: 145px; }
 .report-summary strong { display: block; font-size: 28px; }
 .alert { padding: 15px 18px; border: 1px solid #c7dccf; border-radius: 5px; background: #edf5ef; color: #375e44; font-size: 13px; }
 .alert-danger { border-color: #e5c5be; background: #fcf1ee; color: #983e34; }
-/* Authentication: editorial introduction, practical form. */
+/* Giriş ve kayıt sayfaları */
 .auth-body { background: #eeefed; }
 .auth-main { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 44px 28px; }
 .auth-shell { width: 100%; max-width: 1080px; display: grid; grid-template-columns: 1fr 1fr; min-height: 690px; border: 1px solid #d7dedb; border-radius: 8px; overflow: hidden; background: #fff; }
@@ -207,7 +207,7 @@ select[multiple] { min-height: 145px; }
 .auth-bottom { font-size: 13px; color: #66767c; margin-top: 25px; }
 .auth-bottom a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .auth-info { font-size: 11px; color: #68777e; line-height: 1.75; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
-/* Responsive. Scroll tables within their panel, never the document. */
+/* Mobil uyum */
 @media (min-width: 1600px) {
     .main-content { padding: 44px 50px; }
     .topbar { padding: 0 50px; }

@@ -5,10 +5,10 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 
 namespace PatiTakip.Services;
 
-// .NET'in varsayılan doğrulama mesajları İngilizce olduğu için Türkçe karşılıkları burada.
+// Varsayılan hata mesajları İngilizce, burada Türkçeleştiriliyor.
 public static class TurkishMessages
 {
-    // Mesajı belirtilmemiş DataAnnotations niteliklerine Türkçe metin verir.
+    // Mesajı boş olan niteliklere Türkçe metin verir.
     public static void Apply(ValidationAttribute a)
     {
         if (a.ErrorMessage != null || a.ErrorMessageResourceName != null)
@@ -26,7 +26,7 @@ public static class TurkishMessages
         };
     }
 
-    // MVC model doğrulaması (web formları ve REST API) için aynı çeviri.
+    // Aynı çeviri form ve REST API için de geçerli.
     public class MetadataProvider : IValidationMetadataProvider
     {
         public void CreateValidationMetadata(ValidationMetadataProviderContext context)
@@ -37,7 +37,7 @@ public static class TurkishMessages
         }
     }
 
-    // "Değer geçersiz" gibi model bağlama hataları.
+    // Model bağlama hataları (sayı yerine yazı vb.).
     public static void ConfigureBinding(DefaultModelBindingMessageProvider p)
     {
         p.SetValueMustNotBeNullAccessor(x => $"{x} alanı zorunludur.");
@@ -53,7 +53,7 @@ public static class TurkishMessages
     }
 }
 
-// Kayıt sayfasında görünen Identity hata metinleri.
+// Kayıt sayfasındaki şifre/e-posta hataları.
 public class TurkishIdentityErrors : IdentityErrorDescriber
 {
     public override IdentityError DefaultError() => new() { Code = nameof(DefaultError), Description = "Bilinmeyen bir hata oluştu." };

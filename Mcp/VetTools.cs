@@ -8,12 +8,12 @@ using PatiTakip.Services;
 
 namespace PatiTakip.Mcp;
 
-// Yapay zekâ asistanının çağırdığı MCP araçları.
-// Sitedeki kurallarla aynı olsun diye hepsi ClinicService kullanıyor.
+// MCP araçları (yapay zekâ asistanı bunları çağırır).
+// Kurallar aynı kalsın diye ClinicService kullanıyor.
 [McpServerToolType, Authorize]
 public class VetTools(ClinicService service)
 {
-    // Yalnızca beklenen iş-kuralı hatalarını açıklarız; dahili exception bilgilerini sızdırmayız.
+    // Kural hatasını (DomainException) söyler, diğer hataları göstermez.
     static async Task<CallToolResult> Run(Func<Task<object>> action)
     {
         try

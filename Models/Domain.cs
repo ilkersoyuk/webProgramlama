@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace PatiTakip.Models;
 
-// Veritabanı tabloları (entity), form modelleri ve DTO sınıfları bu dosyada.
+// Tablolar (entity), form modelleri ve DTO'lar.
 public class AppUser : IdentityUser
 {
     public string FullName { get; set; } = "";
@@ -75,7 +75,7 @@ public class Pet
     public string Breed { get; set; } = "";
     public DateOnly BirthDate { get; set; }
     public decimal Weight { get; set; }
-    // wwwroot/uploads/pets altındaki dosya adı (isteğe bağlı fotoğraf).
+    // Fotoğraf dosya adı (isteğe bağlı).
     public string? PhotoFile { get; set; }
 }
 
@@ -115,7 +115,7 @@ public class Appointment
     public string Notes { get; set; } = "";
 }
 
-// EF Core bağlantı sınıfı. İlişkiler ve indeksler OnModelCreating içinde.
+// EF Core DbContext. İlişkiler OnModelCreating'de.
 public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>(options)
 {
     public DbSet<Clinic> Clinics => Set<Clinic>();
@@ -144,7 +144,7 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>
     }
 }
 
-// Aşağıdaki DataAnnotations hem sunucuda hem tarayıcıda doğrulama yapar.
+// DataAnnotations: hem sunucuda hem tarayıcıda doğrulama.
 public class PetInput
 {
     [Required, StringLength(60), Display(Name = "Adı")]
@@ -162,7 +162,7 @@ public class PetInput
     [Range(0.01, 1000), Display(Name = "Kilo (kg)")]
     public decimal Weight { get; set; }
 
-    // İsteğe bağlı fotoğraf (jpg, png, webp; en fazla 2 MB). Yalnızca web formundan gelir.
+    // İsteğe bağlı fotoğraf (jpg/png/webp, en fazla 2 MB).
     [System.Text.Json.Serialization.JsonIgnore, Display(Name = "Fotoğraf (isteğe bağlı)")]
     public IFormFile? Photo { get; set; }
 }

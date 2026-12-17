@@ -6,7 +6,7 @@ using PatiTakip.Services;
 
 namespace PatiTakip.Controllers;
 
-// Site sayfalarını açan controller. Veritabanı işlemleri ClinicService üzerinden yapılır.
+// MVC sayfaları. Veri işleri ClinicService'te.
 [Authorize]
 public partial class PortalController : Controller
 {
@@ -50,7 +50,7 @@ public partial class PortalController : Controller
             },
         };
 
-    // Ortak form sayfasını hazırlar (hayvan, aşı, hizmet, hekim...).
+    // Tüm formlar için ortak sayfa.
     async Task<IActionResult> Form(
         string title,
         string subtitle,
@@ -75,7 +75,7 @@ public partial class PortalController : Controller
 
     partial void ConfigurePetChoices(Dictionary<string, List<SelectListItem>> options, PetInput input);
 
-    // Kaydetmeyi dener; iş kuralı hatası olursa mesaj formda gösterilir.
+    // Kaydeder; kural hatası olursa formda gösterir.
     async Task<bool> Save(Func<Task> action)
     {
         if (!ModelState.IsValid)
@@ -219,7 +219,7 @@ public partial class PortalController : Controller
         return RedirectToAction("Vaccines");
     }
 
-    // Randevu listesi: yaklaşan / geçmiş / tümü filtresi.
+    // Randevu listesi (yaklaşan/geçmiş filtresi).
     [HttpGet]
     public async Task<IActionResult> Appointments(string? period, int? petId, string? status)
     {
@@ -347,7 +347,7 @@ public partial class PortalController : Controller
         return RedirectToAction(nameof(Appointments), new { period = "all" });
     }
 
-    // Onaylama, reddetme ve tamamlama.
+    // Onay, red, tamamlama.
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Status(int id, StatusInput input)
     {

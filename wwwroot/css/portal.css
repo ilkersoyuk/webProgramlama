@@ -1,4 +1,4 @@
-/* Shared clinic palette and responsive workspace. */
+/* Renkler ve yerleşim */
 @font-face { font-family: Inter; src: url('../fonts/Inter-Variable.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
 :root { --sidebar: #20382f; --teal: #2e5d50; --cream: #f5f7f5; --ink: #1e2b26; --muted: #505f57; --line: #dce5dd; --radius: 12px; }
 body { font-family: Inter, "Segoe UI", sans-serif; }

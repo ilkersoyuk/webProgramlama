@@ -5,14 +5,14 @@ using PatiTakip.Models;
 
 namespace PatiTakip.Controllers;
 
-// Giriş, kayıt ve çıkış işlemleri (ASP.NET Core Identity kullanılıyor).
+// Giriş, kayıt, çıkış (Identity).
 public class AccountController(UserManager<AppUser> users, SignInManager<AppUser> signIn)
     : Controller
 {
     [HttpGet]
     public IActionResult Login() => View(new LoginInput());
 
-    // 5 hatalı denemeden sonra hesap bir süre kilitlenir.
+    // 5 yanlış şifrede hesap kilitlenir.
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginInput input)
     {
@@ -34,7 +34,7 @@ public class AccountController(UserManager<AppUser> users, SignInManager<AppUser
     [HttpGet]
     public IActionResult Register() => View(new RegisterInput());
 
-    // Siteden kayıt olan herkes "Uye" rolünü alır.
+    // Kayıt olan herkes "Uye" rolü alır.
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterInput input)
     {

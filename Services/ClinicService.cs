@@ -6,7 +6,7 @@ using PatiTakip.Models;
 
 namespace PatiTakip.Services;
 
-// MVC, REST ve MCP aynı kuralları çağırır. Kimlik yalnızca doğrulanmış taleplerden gelir.
+// İş kuralları burada. MVC, REST ve MCP hep bunu kullanır.
 public class ClinicService(
     AppDb db,
     UserManager<AppUser> users,
@@ -28,7 +28,7 @@ public class ClinicService(
             throw new DomainException(403, "Bu işlem yalnızca yöneticiye açıktır.");
     }
 
-    // DataAnnotations kurallarını çalıştırır; hata mesajları Türkçe verilir.
+    // DataAnnotations kontrolü (mesajlar Türkçe).
     public static void Validate(object model)
     {
         var errors = new List<string>();
@@ -55,7 +55,7 @@ public class ClinicService(
 
     const long MaxPhotoBytes = 2 * 1024 * 1024;
 
-    // Fotoğrafı doğrular (uzantı, boyut, dosya imzası) ve wwwroot/uploads/pets içine kaydeder.
+    // Fotoğraf kontrolü (uzantı, boyut, dosya imzası) ve kaydı.
     async Task<string?> StorePhoto(IFormFile? photo)
     {
         if (photo == null || photo.Length == 0)
@@ -93,8 +93,7 @@ public class ClinicService(
             File.Delete(path);
     }
 
-    // Yetki kontrolünün temeli: herkes sadece görebileceği kayıtları sorgular.
-    // Admin hepsini, veteriner kendi hastalarını, üye kendi hayvanlarını görür.
+    // Kim neyi görür: Admin hepsini, veteriner hastalarını, üye kendi hayvanlarını.
     IQueryable<Pet> VisiblePets()
     {
         var uid = UserId;
@@ -114,7 +113,7 @@ public class ClinicService(
             : db.Appointments.Where(a => a.Pet.OwnerId == uid);
     }
 
-    // Başkasının hayvanı istenirse "bulunamadı" (404) döner.
+    // Başkasının hayvanı istenirse 404.
     async Task<Pet> PetEntity(int id, bool write = false)
     {
         var p = await VisiblePets().FirstOrDefaultAsync(x => x.Id == id)
@@ -159,7 +158,7 @@ public class ClinicService(
 
     public async Task<PetDto> Pet(int id) => ToPet(await PetEntity(id));
 
-    // id yoksa yeni kayıt, varsa güncelleme.
+    // id yoksa ekle, varsa güncelle.
     public async Task<PetDto> SavePet(int? id, PetInput input)
     {
         Validate(input);
@@ -217,7 +216,7 @@ public class ClinicService(
         (await Vaccines()).FirstOrDefault(x => x.Id == id)
         ?? throw new DomainException(404, "Aşı kaydı bulunamadı.");
 
-    // Sonraki doz tarihi uygulama tarihinden sonra olmak zorunda.
+    // Sonraki doz, uygulama tarihinden sonra olmalı.
     public async Task<VaccineDto> SaveVaccine(int? id, VaccineInput input)
     {
         Validate(input);
@@ -308,7 +307,7 @@ public class ClinicService(
             ))
             .ToList();
 
-    // Hekim kaydedilirken giriş hesabı yoksa oluşturulur ve hizmetleri bağlanır.
+    // Hekim kaydedilirken giriş hesabı yoksa açılır.
     public async Task<VetDto> SaveVet(int? id, VetInput input)
     {
         RequireAdmin();
@@ -375,7 +374,7 @@ public class ClinicService(
         var account = v.User;
         db.Veterinarians.Remove(v);
         await db.SaveChangesAsync();
-        // Hekim kaydıyla birlikte yalnızca hekim rolündeki giriş hesabı da kaldırılır.
+        // Hesap sadece hekim rolündeyse o da silinir.
         var roles = await users.GetRolesAsync(account);
         if (roles.Count == 1 && roles[0] == "Veteriner")
             await users.DeleteAsync(account);
@@ -518,8 +517,8 @@ public class ClinicService(
         (await Appointments()).FirstOrDefault(x => x.Id == id)
         ?? throw new DomainException(404, "Randevu bulunamadı.");
 
-    // Randevu kuralları: geçmiş tarih olmaz, hekim o hizmeti vermeli,
-    // çalışma saatine sığmalı ve başka randevuyla çakışmamalı.
+    // Randevu kuralları: geçmiş olmaz, hekim hizmeti vermeli,
+    // çalışma saatine sığmalı, çakışma olmamalı.
     async Task CheckSlot(int vetId, Service service, DateTime start, int? exclude = null)
     {
         if (start.Kind != DateTimeKind.Unspecified)
@@ -569,7 +568,7 @@ public class ClinicService(
             throw new DomainException(409, "Bu saat başka bir randevu ile çakışıyor.");
     }
 
-    // Boş saatler 10 dakikalık adımlarla hesaplanır.
+    // Boş saatler 10 dk adımla hesaplanır.
     public async Task<List<SlotDto>> Slots(
         int serviceId, DateOnly date, int? vetId = null, int? petId = null, int? appointmentId = null
     )
@@ -632,8 +631,8 @@ public class ClinicService(
         return result.OrderBy(x => x.StartsAt).ToList();
     }
 
-    // SQLite BEGIN IMMEDIATE (serializable) işlemi aynı anda gelen yazmaları sıraya koyar.
-    // Saat kontrolü ve ekleme aynı transaction içindedir; process-içi kilide güvenilmez.
+    // Serializable transaction: kontrol ve ekleme birlikte yapılır,
+    // aynı anda iki randevu alınamaz.
     public async Task<AppointmentDto> SaveAppointment(int? id, AppointmentInput input)
     {
         Validate(input);
@@ -694,7 +693,7 @@ public class ClinicService(
         }
     }
 
-    // Muayene notunu sadece randevunun veterineri yazabilir.
+    // Not ve tamamlama sadece randevunun veterinerinde.
     public async Task<AppointmentDto> SetStatus(int id, StatusInput input)
     {
         Validate(input);
@@ -761,7 +760,7 @@ public class ClinicService(
         await tx.CommitAsync();
     }
 
-    // Kalıcı silme muayene geçmişini de yok eder; üye ve hekim yalnızca iptal/ret kullanır.
+    // Kalıcı silme sadece Admin; diğerleri iptal/red kullanır.
     public async Task DeleteAppointment(int id)
     {
         RequireAdmin();
@@ -771,7 +770,7 @@ public class ClinicService(
         await db.SaveChangesAsync();
     }
 
-    // LINQ GroupBy ile hizmet bazında rapor.
+    // LINQ GroupBy: hizmete göre sayı ve ciro.
     public async Task<List<ReportDto>> Reports(DateOnly? from = null, DateOnly? to = null)
     {
         RequireAdmin();
